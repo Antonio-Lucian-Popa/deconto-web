@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
-import { Plus, Users, Copy, Check, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Users, Pencil, Trash2, MailCheck, UserCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { useState } from 'react';
 import { useAuth } from '@/hooks/use-auth';
@@ -31,7 +31,8 @@ const ROLE_VARIANTS: Record<UserRole, 'danger' | 'default' | 'success' | 'gray'>
 
 interface InviteResult {
   user: User;
-  temporaryPassword: string;
+  /** true when the email already had an active account and was added directly. */
+  instant: boolean;
 }
 
 export default function EchipaPage() {
@@ -45,7 +46,6 @@ export default function EchipaPage() {
   const [inviteLastName, setInviteLastName] = useState('');
   const [inviteRole, setInviteRole] = useState<'MANAGER' | 'ACCOUNTANT' | 'EMPLOYEE'>('EMPLOYEE');
   const [inviteResult, setInviteResult] = useState<InviteResult | null>(null);
-  const [copiedPwd, setCopiedPwd] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [editFirstName, setEditFirstName] = useState('');
   const [editLastName, setEditLastName] = useState('');
@@ -69,7 +69,7 @@ export default function EchipaPage() {
         }),
       }),
     onSuccess: (data) => {
-      toast.success('Utilizator invitat cu succes');
+      toast.success(data.instant ? 'Utilizator adăugat în echipă' : 'Invitație trimisă pe email');
       setInviteResult(data);
       queryClient.invalidateQueries({ queryKey: ['users'] });
     },
@@ -114,13 +114,6 @@ export default function EchipaPage() {
     setInviteFirstName('');
     setInviteLastName('');
     setInviteRole('EMPLOYEE');
-    setCopiedPwd(false);
-  }
-
-  async function copyPassword(pwd: string) {
-    await navigator.clipboard.writeText(pwd);
-    setCopiedPwd(true);
-    setTimeout(() => setCopiedPwd(false), 2000);
   }
 
   const isAdmin = currentUser?.role === 'ADMIN';
@@ -341,37 +334,27 @@ export default function EchipaPage() {
       <Modal
         open={showInvite}
         onClose={handleCloseInvite}
-        title={inviteResult ? 'Utilizator creat' : t('inviteUser')}
+        title={inviteResult ? (inviteResult.instant ? 'Utilizator adăugat' : 'Invitație trimisă') : t('inviteUser')}
         size="sm"
       >
         {inviteResult ? (
           <div className="space-y-4">
-            <div className="p-4 bg-green-500/10 border border-green-500/30 rounded-lg">
-              <p className="text-green-400 text-sm font-medium mb-1">Utilizator creat cu succes!</p>
-              <p className="text-gray-400 text-sm">
-                {userDisplayName(inviteResult.user)} ({inviteResult.user.email})
-              </p>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1.5">
-                Parolă temporară
-              </label>
-              <div className="flex gap-2">
-                <code className="flex-1 px-3 py-2 bg-[#262626] border border-white/10 rounded-lg text-white text-sm font-mono">
-                  {inviteResult.temporaryPassword}
-                </code>
-                <button
-                  onClick={() => copyPassword(inviteResult.temporaryPassword)}
-                  className="px-3 py-2 bg-white/10 hover:bg-white/20 border border-white/10 rounded-lg text-gray-300 hover:text-white transition-colors"
-                  title="Copiază"
-                >
-                  {copiedPwd ? <Check size={16} className="text-green-400" /> : <Copy size={16} />}
-                </button>
+            <div className="flex gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+                {inviteResult.instant ? <UserCheck size={18} /> : <MailCheck size={18} />}
+              </span>
+              <div className="min-w-0 text-sm">
+                <p className="font-semibold text-emerald-800">
+                  {userDisplayName(inviteResult.user)}
+                </p>
+                <p className="truncate text-emerald-700/80">{inviteResult.user.email}</p>
               </div>
-              <p className="text-yellow-400 text-xs mt-2">
-                ⚠️ Salvează această parolă — nu o vei mai putea vedea.
-              </p>
             </div>
+            <p className="text-sm leading-6 text-slate-600">
+              {inviteResult.instant
+                ? 'Această persoană avea deja un cont Deconto, așa că a fost adăugată direct în echipă. Se poate autentifica cu parola existentă și poate alege compania din aplicație.'
+                : 'Am trimis un email cu linkul de activare. Persoana își setează singură parola din link, care este valabil 7 zile.'}
+            </p>
             <div className="flex justify-end">
               <Button onClick={handleCloseInvite}>Închide</Button>
             </div>
