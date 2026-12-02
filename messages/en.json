@@ -17,6 +17,26 @@
     "loginButton": "Sign in",
     "loggingIn": "Signing in...",
     "loginError": "Invalid email or password",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "register": "Create account",
+    "registerSubtitle": "Register your company and start your free 30-day trial.",
+    "registerButton": "Create account",
+    "registering": "Creating account...",
+    "registerError": "We couldn't create your account. Please try again.",
+    "emailTaken": "An account with this email already exists.",
+    "validationError": "Please check the details you entered.",
+    "companyName": "Company name",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "confirmPassword": "Confirm password",
+    "passwordHint": "At least 8 characters",
+    "passwordTooShort": "Password must be at least 8 characters.",
+    "passwordMismatch": "Passwords don't match.",
+    "haveAccount": "Already have an account?",
+    "noAccount": "Don't have an account yet?",
+    "createAccountLink": "Create one",
+    "loginLink": "Sign in",
+    "registerSuccess": "Your account is ready. Welcome!",
+    "trialBadge": "30 days free · no card required"
   }
 }
