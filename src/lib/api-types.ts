@@ -11,6 +11,13 @@ export interface User {
   createdAt: string;
 }
 
+export interface MyCompany {
+  companyId: string;
+  companyName: string;
+  role: UserRole;
+  adminType?: 'MASTER' | 'SIMPLE' | null;
+}
+
 export type PlanTier = 'TRIAL' | 'START' | 'BUSINESS' | 'SCALE' | 'ENTERPRISE';
 
 export type SubscriptionStatus =

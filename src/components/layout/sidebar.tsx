@@ -21,6 +21,7 @@ import {
   Tractor,
 } from 'lucide-react';
 import { clsx } from 'clsx';
+import { CompanySwitcher } from '@/components/layout/company-switcher';
 
 interface NavItem {
   href: string;
@@ -122,8 +123,9 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
             <p className="-mt-0.5 text-[11px] text-blue-200/55">Expense operations</p>
           </div>
         </div>
+        {user && <CompanySwitcher className="mt-5" />}
         {user && (
-          <p className="mb-2 mt-7 text-[10px] font-bold uppercase tracking-[0.14em] text-blue-200/40">Meniu principal</p>
+          <p className="mb-2 mt-6 text-[10px] font-bold uppercase tracking-[0.14em] text-blue-200/40">Meniu principal</p>
         )}
         {user && (
           <p className="sr-only">
