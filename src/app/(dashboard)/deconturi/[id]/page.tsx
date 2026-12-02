@@ -13,7 +13,8 @@ import { useAuth } from '@/hooks/use-auth';
 import { useUsers, userDisplayName } from '@/hooks/use-users';
 import { use, useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowLeft, Check, X, FileText, Download, Send, Image as ImageIcon, ChevronDown, RefreshCw, Pencil } from 'lucide-react';
+import { ArrowLeft, Check, X, FileText, Download, Send, Image as ImageIcon, ChevronDown, RefreshCw, Pencil, Trash2, Flag } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
 function formatRON(amount: number) {
@@ -84,6 +85,7 @@ export default function TripDetailPage({
   const { id } = use(params);
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const router = useRouter();
 
   const [rejectModal, setRejectModal] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
@@ -95,6 +97,13 @@ export default function TripDetailPage({
   const [foaieDriverId, setFoaieDriverId] = useState('');
   const [foaieVerificatId, setFoaieVerificatId] = useState('');
   const [editOpen, setEditOpen] = useState(false);
+  const [closeOpen, setCloseOpen] = useState(false);
+  const [closeForm, setCloseForm] = useState({
+    totalKm: '', kmEnd: '', arrivalTime: '', fuelAtArrival: '', kmUrban: '', kmExtraUrban: '',
+  });
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteWithExpenses, setDeleteWithExpenses] = useState(true);
+  const [expenseToDelete, setExpenseToDelete] = useState<TripDetail['expenses'][number] | null>(null);
   const [editForm, setEditForm] = useState({
     departureLocation: '', destination: '', purpose: '', startDate: '', departureTime: '', endDate: '',
     arrivalTime: '', budget: '', carId: '', kmStart: '', totalKm: '', kmEnd: '', fuelAtDeparture: '', fuelAtArrival: '',
@@ -160,6 +169,78 @@ export default function TripDetailPage({
       fuelAtArrival: trip.fuelAtArrival != null ? String(trip.fuelAtArrival) : '',
     });
     setEditOpen(true);
+  }
+
+  function invalidateTrip() {
+    queryClient.invalidateQueries({ queryKey: ['trip', id] });
+    queryClient.invalidateQueries({ queryKey: ['trips'] });
+    queryClient.invalidateQueries({ queryKey: ['expenses'] });
+    queryClient.invalidateQueries({ queryKey: ['stats'] });
+  }
+
+  const closeMutation = useMutation({
+    mutationFn: () => {
+      const num = (v: string) => (v.trim() === '' ? undefined : Number(v));
+      return apiFetch(`/api/trips/${id}/close`, {
+        method: 'POST',
+        body: JSON.stringify({
+          totalKm: num(closeForm.totalKm),
+          kmEnd: num(closeForm.kmEnd),
+          kmUrban: num(closeForm.kmUrban),
+          kmExtraUrban: num(closeForm.kmExtraUrban),
+          fuelAtArrival: num(closeForm.fuelAtArrival),
+          arrivalTime: closeForm.arrivalTime || undefined,
+        }),
+      });
+    },
+    onSuccess: () => {
+      toast.success('Delegație închisă');
+      setCloseOpen(false);
+      invalidateTrip();
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const submitMutation = useMutation({
+    mutationFn: () => apiFetch(`/api/trips/${id}/submit`, { method: 'POST' }),
+    onSuccess: () => {
+      toast.success('Decont trimis spre aprobare');
+      invalidateTrip();
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const deleteTripMutation = useMutation({
+    mutationFn: () =>
+      apiFetch(`/api/trips/${id}${deleteWithExpenses ? '?withExpenses=true' : ''}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      toast.success(deleteWithExpenses ? 'Decont și cheltuieli șterse' : 'Decont șters');
+      invalidateTrip();
+      router.push('/deconturi');
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const deleteExpenseMutation = useMutation({
+    mutationFn: (expenseId: string) => apiFetch(`/api/expenses/${expenseId}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      toast.success('Cheltuială ștearsă');
+      setExpenseToDelete(null);
+      invalidateTrip();
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  function openClose() {
+    setCloseForm({
+      totalKm: trip?.totalKm != null ? String(trip.totalKm) : '',
+      kmEnd: '',
+      arrivalTime: '',
+      fuelAtArrival: '',
+      kmUrban: '',
+      kmExtraUrban: '',
+    });
+    setCloseOpen(true);
   }
 
   const approveMutation = useMutation({
@@ -297,6 +378,8 @@ export default function TripDetailPage({
   const overBudget = trip.budget != null && totalExpenses > trip.budget;
   const tripUser = usersMap.get(trip.userId);
   const canSendToAccounting = user != null && user.role !== 'ACCOUNTANT';
+  const canModify = trip.status !== 'APPROVED' && user != null && user.role !== 'ACCOUNTANT';
+  const canSubmit = (trip.status === 'CLOSED' || trip.status === 'REJECTED') && user != null && user.role !== 'ACCOUNTANT';
 
   return (
     <div className="flex flex-col h-full overflow-auto">
@@ -312,8 +395,13 @@ export default function TripDetailPage({
             {STATUS_LABELS[trip.status] ?? trip.status}
           </Badge>
           {overBudget && <Badge variant="danger">Buget depășit</Badge>}
-          {trip.status !== 'APPROVED' && user?.role !== 'ACCOUNTANT' && (
-            <Button size="sm" variant="secondary" className="sm:ml-auto" onClick={openEdit}><Pencil size={14} /> Editează</Button>
+          {canModify && (
+            <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+              <Button size="sm" variant="secondary" onClick={openEdit}><Pencil size={14} /> Editează</Button>
+              <Button size="sm" variant="secondary" onClick={() => { setDeleteWithExpenses(true); setDeleteOpen(true); }} className="text-red-600 hover:text-red-700">
+                <Trash2 size={14} /> Șterge
+              </Button>
+            </div>
           )}
         </div>
 
@@ -322,6 +410,108 @@ export default function TripDetailPage({
             <p className="text-xs font-semibold uppercase tracking-wide text-red-600">Motivul respingerii</p>
             <p className="mt-1 text-sm text-red-800">{trip.rejectionReason}</p>
           </div>
+        )}
+
+        {/* Actions */}
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Workflow: close → submit → approve/reject */}
+          {trip.status === 'ACTIVE' && user?.role !== 'ACCOUNTANT' && (
+            <Button onClick={openClose}>
+              <Flag size={16} /> Închide delegația
+            </Button>
+          )}
+          {canSubmit && (
+            <Button onClick={() => submitMutation.mutate()} isLoading={submitMutation.isPending}>
+              <Send size={16} /> Trimite spre aprobare
+            </Button>
+          )}
+
+          {/* Approve / Reject — only MANAGER/ADMIN, only when SUBMITTED */}
+          {trip.status === 'SUBMITTED' && user?.role && canApprove.includes(user.role) && (
+            <>
+              <Button
+                onClick={() => approveMutation.mutate()}
+                isLoading={approveMutation.isPending}
+              >
+                <Check size={16} /> Aprobă decont
+              </Button>
+              <Button
+                variant="danger"
+                onClick={() => setRejectModal(true)}
+                disabled={rejectMutation.isPending}
+              >
+                <X size={16} /> Respinge
+              </Button>
+            </>
+          )}
+
+          {/* PDF Report */}
+          {!generatedReport ? (
+            <Button
+              variant="secondary"
+              onClick={() => reportMutation.mutate()}
+              isLoading={reportMutation.isPending}
+            >
+              <FileText size={16} /> Generează raport PDF
+            </Button>
+          ) : (
+            <>
+              <Button
+                variant="secondary"
+                onClick={() => handleDownloadReport(generatedReport.id)}
+              >
+                <Download size={16} /> Descarcă PDF
+              </Button>
+              {canSendToAccounting && (
+                <Button
+                  variant="secondary"
+                  onClick={() => handleSendReport(generatedReport.id)}
+                  isLoading={sendingReport}
+                >
+                  <Send size={16} /> Trimite la contabilitate
+                </Button>
+              )}
+            </>
+          )}
+
+          {/* Foaie de Parcurs — only when car is assigned */}
+          {trip.carId && (
+            !generatedFoaieParcurs ? (
+              <Button
+                variant="secondary"
+                onClick={openFoaieModal}
+              >
+                <FileText size={16} /> Foaie de Parcurs
+              </Button>
+            ) : (
+              <>
+                <Button
+                  variant="secondary"
+                  onClick={() => handleDownloadReport(generatedFoaieParcurs.id)}
+                >
+                  <Download size={16} /> Descarcă Foaie Parcurs
+                </Button>
+                <Button variant="secondary" onClick={openFoaieModal}>
+                  <RefreshCw size={16} /> Re-generează
+                </Button>
+                {canSendToAccounting && (
+                  <Button
+                    variant="secondary"
+                    onClick={() => handleSendReport(generatedFoaieParcurs.id)}
+                    isLoading={sendingReport}
+                  >
+                    <Send size={16} /> Trimite Foaie Parcurs
+                  </Button>
+                )}
+              </>
+            )
+          )}
+        </div>
+
+        {trip.status === 'ACTIVE' && user?.role !== 'ACCOUNTANT' && (
+          <p className="-mt-3 text-xs text-slate-500">
+            Delegația este încă activă. Închide-o cu kilometrii parcurși ca foaia de parcurs să fie completă, apoi trimite-o spre aprobare.
+          </p>
         )}
 
         {/* Info cards */}
@@ -415,8 +605,8 @@ export default function TripDetailPage({
             <table className="app-table">
               <thead>
                 <tr>
-                  {['Data', 'Categorie', 'Comerciant', 'Detalii', 'Note', 'Sumă', 'Bon'].map((h) => (
-                    <th key={h}>
+                  {['Data', 'Categorie', 'Comerciant', 'Detalii', 'Note', 'Sumă', 'Bon', ...(canModify ? [''] : [])].map((h) => (
+                    <th key={h || 'actions'}>
                       {h}
                     </th>
                   ))}
@@ -425,7 +615,7 @@ export default function TripDetailPage({
               <tbody>
                 {trip.expenses.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="text-center text-gray-500 py-12 text-sm">
+                    <td colSpan={canModify ? 8 : 7} className="text-center text-gray-500 py-12 text-sm">
                       Nicio cheltuială înregistrată
                     </td>
                   </tr>
@@ -488,6 +678,18 @@ export default function TripDetailPage({
                           <span className="text-gray-600 text-xs">—</span>
                         )}
                       </td>
+                      {canModify && (
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            onClick={() => setExpenseToDelete(expense)}
+                            className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                            title="Șterge cheltuiala"
+                            aria-label="Șterge cheltuiala"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   ))
                 )}
@@ -496,89 +698,6 @@ export default function TripDetailPage({
           </div>
         </div>
 
-        {/* Actions */}
-        <div className="flex flex-wrap items-center gap-3 pb-4">
-          {/* Approve / Reject — only MANAGER/ADMIN, only when SUBMITTED */}
-          {trip.status === 'SUBMITTED' && user?.role && canApprove.includes(user.role) && (
-            <>
-              <Button
-                onClick={() => approveMutation.mutate()}
-                isLoading={approveMutation.isPending}
-              >
-                <Check size={16} /> Aprobă decont
-              </Button>
-              <Button
-                variant="danger"
-                onClick={() => setRejectModal(true)}
-                disabled={rejectMutation.isPending}
-              >
-                <X size={16} /> Respinge
-              </Button>
-            </>
-          )}
-
-          {/* PDF Report */}
-          {!generatedReport ? (
-            <Button
-              variant="secondary"
-              onClick={() => reportMutation.mutate()}
-              isLoading={reportMutation.isPending}
-            >
-              <FileText size={16} /> Generează raport PDF
-            </Button>
-          ) : (
-            <>
-              <Button
-                variant="secondary"
-                onClick={() => handleDownloadReport(generatedReport.id)}
-              >
-                <Download size={16} /> Descarcă PDF
-              </Button>
-              {canSendToAccounting && (
-                <Button
-                  variant="secondary"
-                  onClick={() => handleSendReport(generatedReport.id)}
-                  isLoading={sendingReport}
-                >
-                  <Send size={16} /> Trimite la contabilitate
-                </Button>
-              )}
-            </>
-          )}
-
-          {/* Foaie de Parcurs — only when car is assigned */}
-          {trip.carId && (
-            !generatedFoaieParcurs ? (
-              <Button
-                variant="secondary"
-                onClick={openFoaieModal}
-              >
-                <FileText size={16} /> Foaie de Parcurs
-              </Button>
-            ) : (
-              <>
-                <Button
-                  variant="secondary"
-                  onClick={() => handleDownloadReport(generatedFoaieParcurs.id)}
-                >
-                  <Download size={16} /> Descarcă Foaie Parcurs
-                </Button>
-                <Button variant="secondary" onClick={openFoaieModal}>
-                  <RefreshCw size={16} /> Re-generează
-                </Button>
-                {canSendToAccounting && (
-                  <Button
-                    variant="secondary"
-                    onClick={() => handleSendReport(generatedFoaieParcurs.id)}
-                    isLoading={sendingReport}
-                  >
-                    <Send size={16} /> Trimite Foaie Parcurs
-                  </Button>
-                )}
-              </>
-            )
-          )}
-        </div>
       </div>
 
       <Modal open={editOpen} onClose={() => setEditOpen(false)} title="Editează decontul" size="lg">
@@ -714,6 +833,80 @@ export default function TripDetailPage({
             </Button>
           </div>
         </div>
+      </Modal>
+
+      <Modal open={closeOpen} onClose={() => setCloseOpen(false)} title="Închide delegația" size="md">
+        <form
+          className="space-y-4"
+          onSubmit={(event) => { event.preventDefault(); closeMutation.mutate(); }}
+        >
+          <p className="text-sm text-slate-500">
+            Completează <b>km parcurși</b> sau <b>kilometrajul la sosire</b>
+            {trip.kmStart != null ? ` (la plecare: ${trip.kmStart} km)` : ''}. Celălalt se calculează automat.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div><label className="mb-1.5 block text-sm font-semibold text-slate-700">Km parcurși</label><input type="number" min={1} className="app-input w-full" value={closeForm.totalKm} onChange={(e) => setCloseForm({ ...closeForm, totalKm: e.target.value })} /></div>
+            <div><label className="mb-1.5 block text-sm font-semibold text-slate-700">Kilometraj la sosire</label><input type="number" min={0} className="app-input w-full" value={closeForm.kmEnd} onChange={(e) => setCloseForm({ ...closeForm, kmEnd: e.target.value })} /></div>
+            <div><label className="mb-1.5 block text-sm font-semibold text-slate-700">Ora sosirii</label><input type="time" className="app-input w-full" value={closeForm.arrivalTime} onChange={(e) => setCloseForm({ ...closeForm, arrivalTime: e.target.value })} /></div>
+            <div><label className="mb-1.5 block text-sm font-semibold text-slate-700">Combustibil la sosire (l)</label><input type="number" min={0} step="0.1" className="app-input w-full" value={closeForm.fuelAtArrival} onChange={(e) => setCloseForm({ ...closeForm, fuelAtArrival: e.target.value })} /></div>
+            <div><label className="mb-1.5 block text-sm font-semibold text-slate-700">Km urban</label><input type="number" min={0} className="app-input w-full" value={closeForm.kmUrban} onChange={(e) => setCloseForm({ ...closeForm, kmUrban: e.target.value })} /></div>
+            <div><label className="mb-1.5 block text-sm font-semibold text-slate-700">Km extraurban</label><input type="number" min={0} className="app-input w-full" value={closeForm.kmExtraUrban} onChange={(e) => setCloseForm({ ...closeForm, kmExtraUrban: e.target.value })} /></div>
+          </div>
+          <div className="flex justify-end gap-3">
+            <Button type="button" variant="secondary" onClick={() => setCloseOpen(false)}>Anulează</Button>
+            <Button
+              type="submit"
+              isLoading={closeMutation.isPending}
+              disabled={!closeForm.totalKm.trim() && !closeForm.kmEnd.trim() && trip.totalKm == null}
+            >
+              Închide delegația
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={deleteOpen} onClose={() => setDeleteOpen(false)} title="Șterge decontul" size="sm">
+        <div className="space-y-4">
+          <p className="text-sm text-slate-600">
+            Ștergi decontul <b>{trip.destination}</b>{trip.tripNumber ? ` (${trip.tripNumber})` : ''}? Acțiunea nu poate fi anulată.
+          </p>
+          {trip.expenses.length > 0 && (
+            <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 p-3 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                checked={deleteWithExpenses}
+                onChange={(e) => setDeleteWithExpenses(e.target.checked)}
+              />
+              <span>
+                Șterge și {trip.expenses.length === 1 ? 'cheltuiala' : <>cele <b>{trip.expenses.length}</b> cheltuieli</>} ({formatRON(totalExpenses)})
+                <span className="block text-xs text-slate-500">Dacă debifezi, cheltuielile rămân în registru, fără decont asociat.</span>
+              </span>
+            </label>
+          )}
+          <div className="flex justify-end gap-3">
+            <Button variant="secondary" onClick={() => setDeleteOpen(false)}>Anulează</Button>
+            <Button variant="danger" isLoading={deleteTripMutation.isPending} onClick={() => deleteTripMutation.mutate()}>
+              <Trash2 size={15} /> Șterge
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal open={expenseToDelete != null} onClose={() => setExpenseToDelete(null)} title="Șterge cheltuiala" size="sm">
+        {expenseToDelete && (
+          <div className="space-y-4">
+            <p className="text-sm text-slate-600">
+              Ștergi cheltuiala <b>{expenseToDelete.merchant ?? CATEGORY_LABELS[expenseToDelete.category] ?? expenseToDelete.category}</b> din {formatDate(expenseToDelete.date)}, de <b>{formatRON(expenseToDelete.amount)}</b>?
+            </p>
+            <div className="flex justify-end gap-3">
+              <Button variant="secondary" onClick={() => setExpenseToDelete(null)}>Anulează</Button>
+              <Button variant="danger" isLoading={deleteExpenseMutation.isPending} onClick={() => deleteExpenseMutation.mutate(expenseToDelete.id)}>
+                <Trash2 size={15} /> Șterge
+              </Button>
+            </div>
+          </div>
+        )}
       </Modal>
 
       {/* Lightbox for receipt images */}

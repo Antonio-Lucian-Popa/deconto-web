@@ -24,6 +24,7 @@ import {
   Image as ImageIcon,
   Pencil,
   Plus,
+  Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { FormEvent, useState, useMemo } from 'react';
@@ -176,6 +177,24 @@ export default function CheltuieliPage() {
       queryClient.invalidateQueries({ queryKey: ['trips'] });
     },
     onError: (error: Error) => toast.error(error.message),
+  });
+
+  const [toDelete, setToDelete] = useState<Expense | null>(null);
+  const deleteMutation = useMutation({
+    mutationFn: (expenseId: string) => apiFetch(`/api/expenses/${expenseId}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      toast.success('Cheltuială ștearsă');
+      setToDelete(null);
+      queryClient.invalidateQueries({ queryKey: ['expenses'] });
+      queryClient.invalidateQueries({ queryKey: ['trips'] });
+      queryClient.invalidateQueries({ queryKey: ['stats'] });
+    },
+    onError: (error: Error) =>
+      toast.error(
+        error.message === 'Approved trip expenses cannot be changed'
+          ? 'Cheltuiala face parte dintr-un decont aprobat și nu mai poate fi ștearsă.'
+          : error.message
+      ),
   });
 
   function openCreate() {
@@ -575,7 +594,17 @@ export default function CheltuieliPage() {
                         </td>
                         {user?.role !== 'ACCOUNTANT' && (
                           <td className="px-4 py-3 text-right">
-                            <Button size="sm" variant="ghost" onClick={() => openEdit(e)}><Pencil size={14} /> Editează</Button>
+                            <div className="flex items-center justify-end gap-1">
+                              <Button size="sm" variant="ghost" onClick={() => openEdit(e)}><Pencil size={14} /> Editează</Button>
+                              <button
+                                onClick={() => setToDelete(e)}
+                                className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                                title="Șterge cheltuiala"
+                                aria-label="Șterge cheltuiala"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </div>
                           </td>
                         )}
                       </tr>
@@ -639,6 +668,24 @@ export default function CheltuieliPage() {
           )}
         </div>
       </div>
+
+      <Modal open={toDelete != null} onClose={() => setToDelete(null)} title="Șterge cheltuiala" size="sm">
+        {toDelete && (
+          <div className="space-y-4">
+            <p className="text-sm text-slate-600">
+              Ștergi cheltuiala <b>{toDelete.merchant ?? toDelete.category}</b> din{' '}
+              {new Intl.DateTimeFormat('ro-RO').format(new Date(toDelete.date))}, de{' '}
+              <b>{new Intl.NumberFormat('ro-RO', { style: 'currency', currency: toDelete.currency || 'RON' }).format(toDelete.amount)}</b>? Acțiunea nu poate fi anulată.
+            </p>
+            <div className="flex justify-end gap-3">
+              <Button variant="secondary" onClick={() => setToDelete(null)}>Anulează</Button>
+              <Button variant="danger" isLoading={deleteMutation.isPending} onClick={() => deleteMutation.mutate(toDelete.id)}>
+                <Trash2 size={15} /> Șterge
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       {lightboxSrc && <Lightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />}
 
