@@ -85,6 +85,11 @@ export default function LoginPage() {
                 className="app-input w-full"
                 placeholder="••••••••"
               />
+              <div className="mt-1.5 text-right">
+                <Link href="/forgot-password" className="text-xs font-medium text-blue-600 hover:text-blue-700 hover:underline">
+                  {t('forgotPassword')}
+                </Link>
+              </div>
             </div>
             <button
               type="submit"

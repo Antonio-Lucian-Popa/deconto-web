@@ -37,6 +37,25 @@
     "createAccountLink": "Create one",
     "loginLink": "Sign in",
     "registerSuccess": "Your account is ready. Welcome!",
-    "trialBadge": "30 days free · no card required"
+    "trialBadge": "30 days free · no card required",
+    "forgotPassword": "Forgot your password?",
+    "forgotTitle": "Reset password",
+    "forgotSubtitle": "Enter your account email and we'll send you a link to set a new password.",
+    "forgotButton": "Send reset link",
+    "forgotSending": "Sending...",
+    "forgotError": "We couldn't send the request. Please try again.",
+    "forgotSentTitle": "Check your email",
+    "forgotSentText": "If there is an active Deconto account for {email}, we've sent a password reset link.",
+    "forgotSentHint": "The link expires in one hour. Didn't get it? Check your Spam folder or try again in a minute.",
+    "backToLogin": "Back to sign in",
+    "tooManyRequests": "Too many attempts. Please try again in a few minutes.",
+    "resetTitle": "Set a new password",
+    "resetSubtitle": "Choose a new password for your account.",
+    "newPassword": "New password",
+    "resetButton": "Save password",
+    "resetSaving": "Saving...",
+    "resetInvalidLink": "This reset link is invalid or has expired.",
+    "resetRequestNew": "Request a new link",
+    "resetSuccess": "Your password was changed. You can sign in now."
   }
 }
