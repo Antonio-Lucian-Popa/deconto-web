@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const publicPaths = ['/login', '/register', '/session/auth'];
+const publicPaths = ['/login', '/register', '/forgot-password', '/reset-password', '/session/auth'];
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH?.replace(/\/+$/, '') || '';
 
 function withoutBasePath(pathname: string) {
