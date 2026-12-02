@@ -8,6 +8,12 @@ const nextConfig = {
   output: 'standalone',
   basePath,
   assetPrefix: basePath || undefined,
+  typescript: {
+    // The Docker build on the server sets SKIP_TYPECHECK=1: CI already runs
+    // `npm run typecheck` before deploying, and repeating it on the server is
+    // slow enough to hit the deploy timeout. Local and CI builds still check.
+    ignoreBuildErrors: process.env.SKIP_TYPECHECK === '1',
+  },
 };
 
 export default withNextIntl(nextConfig);

@@ -52,6 +52,9 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: ${{ secrets.SSH_PORT }}
+          # The Docker build on the server can take longer than the action's
+          # 10m default, which kills the deploy mid-build.
+          command_timeout: 30m
           script: |
             set -e
             cd "${{ secrets.DEPLOY_PATH }}"
