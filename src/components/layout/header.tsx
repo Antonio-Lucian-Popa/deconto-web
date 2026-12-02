@@ -23,7 +23,7 @@ const roleVariants: Record<UserRole, 'default' | 'success' | 'warning' | 'info' 
 export function Header({ title }: { title: string }) {
   const { user } = useAuth();
   return (
-    <header className="flex min-h-[72px] items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur-xl sm:px-6 lg:px-8">
+    <header className="relative z-30 flex min-h-[72px] items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur-xl sm:px-6 lg:px-8">
       <div className="min-w-0">
         <h1 className="truncate text-lg font-bold tracking-tight text-slate-950 sm:text-xl">{title}</h1>
         <p className="mt-0.5 hidden text-xs text-slate-500 sm:block">Control, verificare și raportare într-un singur loc</p>

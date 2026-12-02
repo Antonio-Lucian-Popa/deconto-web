@@ -87,6 +87,14 @@ function pendingText(singular: string, plural: string) {
   return (count: number) => (count === 1 ? singular : plural);
 }
 
+/** Month-over-month change, or undefined when there is nothing to compare to. */
+function percentDelta(current: number, previous: number | undefined) {
+  if (previous == null || previous <= 0) return undefined;
+  const pct = ((current - previous) / previous) * 100;
+  const rounded = Math.round(pct * 10) / 10;
+  return `${rounded > 0 ? '+' : ''}${rounded.toLocaleString('ro-RO')}%`;
+}
+
 function Sparkline({ color, values }: { color: string; values: number[] }) {
   const max = Math.max(...values, 1);
   const min = Math.min(...values, 0);
@@ -131,7 +139,7 @@ function StatCard({
   isLoading: boolean;
   sub?: string;
   delta?: string;
-  trend: number[];
+  trend?: number[];
   tone?: 'blue' | 'green' | 'red' | 'amber';
   icon?: React.ReactNode;
 }) {
@@ -192,7 +200,9 @@ function StatCard({
             </>
           )}
         </div>
-        <Sparkline values={trend} color={colors[tone]} />
+        {trend && trend.length > 1 && trend.some((v) => v > 0) && (
+          <Sparkline values={trend} color={colors[tone]} />
+        )}
       </div>
     </div>
   );
@@ -241,15 +251,19 @@ export default function DashboardPage() {
   const expenseCount = stats?.currentMonth.count ?? 0;
   const expiringCount = stats?.expiringDocuments.length ?? 0;
 
-  const trendData = [
-    { label: 'Lun', costs: monthTotal * 0.72, trips: pendingCount + 1 },
-    { label: 'Mar', costs: monthTotal * 0.68, trips: Math.max(0, pendingCount - 1) },
-    { label: 'Mie', costs: monthTotal * 0.82, trips: pendingCount + 2 },
-    { label: 'Joi', costs: monthTotal * 0.76, trips: pendingCount + 1 },
-    { label: 'Vin', costs: monthTotal * 0.92, trips: pendingCount + 3 },
-    { label: 'Sâm', costs: monthTotal * 0.88, trips: pendingCount + 2 },
-    { label: 'Dum', costs: monthTotal, trips: pendingCount + 4 },
-  ];
+  const monthName = stats?.currentMonth.label
+    ? new Intl.DateTimeFormat('ro-RO', { month: 'long' }).format(new Date(stats.currentMonth.label + '-01'))
+    : '';
+  const daily = stats?.currentMonth.daily ?? [];
+  const trendData = daily.map((point) => ({
+    label: String(Number(point.date.slice(8, 10))),
+    costs: point.costs,
+    trips: point.trips,
+  }));
+  const hasTrendData = daily.some((point) => point.costs > 0 || point.trips > 0);
+  const lastWeek = daily.slice(-7);
+  const costsDelta = percentDelta(monthTotal, stats?.previousPeriod?.total);
+  const countDelta = percentDelta(expenseCount, stats?.previousPeriod?.count);
 
   const categoryBars = categoryData.slice(0, 6).map((item) => ({
     name: item.name,
@@ -268,8 +282,6 @@ export default function DashboardPage() {
             value={pendingCount}
             isLoading={tripsLoading}
             sub={recentTripsSub(pendingCount)}
-            delta="+1.5%"
-            trend={[4, 6, 5, 8, 7, 9, 12]}
             tone="green"
             icon={<FileText size={15} />}
           />
@@ -278,8 +290,8 @@ export default function DashboardPage() {
             value={formatRON(monthTotal)}
             isLoading={statsLoading}
             sub={`${expenseCount} cheltuieli în ${monthLabel}`}
-            delta="+2.8%"
-            trend={[8, 9, 7, 10, 12, 11, 14]}
+            delta={costsDelta}
+            trend={lastWeek.map((p) => p.costs)}
             tone="blue"
             icon={<Wallet size={15} />}
           />
@@ -288,8 +300,6 @@ export default function DashboardPage() {
             value={expiringCount}
             isLoading={statsLoading}
             sub="documente flotă ce expiră în 30 zile"
-            delta="-3.5%"
-            trend={[8, 7, 7, 5, 4, 3, 2]}
             tone="red"
             icon={<AlertTriangle size={15} />}
           />
@@ -298,8 +308,8 @@ export default function DashboardPage() {
             value={expenseCount}
             isLoading={statsLoading}
             sub="înregistrări luna curentă"
-            delta="+4.2%"
-            trend={[3, 5, 6, 5, 8, 9, 11]}
+            delta={countDelta}
+            trend={lastWeek.map((p) => p.expenses)}
             tone="amber"
             icon={<Receipt size={15} />}
           />
@@ -354,6 +364,10 @@ export default function DashboardPage() {
             </div>
             {statsLoading ? (
               <Skeleton className="h-[280px] w-full" />
+            ) : !hasTrendData ? (
+              <div className="flex h-[280px] items-center justify-center text-center text-sm text-slate-400">
+                Nu există costuri sau deconturi înregistrate luna aceasta.
+              </div>
             ) : (
               <ResponsiveContainer width="100%" height={280}>
                 <AreaChart data={trendData} margin={{ top: 8, right: 18, left: 0, bottom: 0 }}>
@@ -374,8 +388,10 @@ export default function DashboardPage() {
                     tickLine={false}
                     tick={{ fill: '#94a3b8', fontSize: 12 }}
                   />
-                  <YAxis hide />
+                  <YAxis yAxisId="costs" hide />
+                  <YAxis yAxisId="trips" hide allowDecimals={false} />
                   <Tooltip
+                    labelFormatter={(label) => `${label} ${monthName}`}
                     formatter={(value: number, name) => [
                       name === 'costs' ? formatRON(value) : value,
                       name === 'costs' ? 'Costuri' : 'Deconturi',
@@ -387,8 +403,8 @@ export default function DashboardPage() {
                       boxShadow: '0 10px 24px rgba(15,23,42,0.08)',
                     }}
                   />
-                  <Area type="monotone" dataKey="costs" stroke="#2563eb" strokeWidth={2.5} fill="url(#gradCosts)" dot={false} activeDot={{ r: 4 }} />
-                  <Area type="monotone" dataKey="trips" stroke="#fb923c" strokeWidth={2.5} fill="url(#gradTrips)" dot={false} activeDot={{ r: 4 }} />
+                  <Area yAxisId="costs" type="monotone" dataKey="costs" stroke="#2563eb" strokeWidth={2.5} fill="url(#gradCosts)" dot={false} activeDot={{ r: 4 }} />
+                  <Area yAxisId="trips" type="monotone" dataKey="trips" stroke="#fb923c" strokeWidth={2.5} fill="url(#gradTrips)" dot={false} activeDot={{ r: 4 }} />
                 </AreaChart>
               </ResponsiveContainer>
             )}

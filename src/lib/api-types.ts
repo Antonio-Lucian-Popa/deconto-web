@@ -320,7 +320,11 @@ export interface StatsSummary {
     total: number;
     byCategory: Record<string, number>;
     count: number;
+    /** One point per day from the 1st of the month up to today. */
+    daily?: { date: string; costs: number; expenses: number; trips: number }[];
   };
+  /** Same span of the previous month (1st → same day), for month-over-month deltas. */
+  previousPeriod?: { total: number; count: number };
   expiringDocuments: {
     reminderId: string;
     title: string;
