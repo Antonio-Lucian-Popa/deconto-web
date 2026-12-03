@@ -106,7 +106,7 @@ export default function TripDetailPage({
   const [expenseToDelete, setExpenseToDelete] = useState<TripDetail['expenses'][number] | null>(null);
   const [editForm, setEditForm] = useState({
     departureLocation: '', destination: '', purpose: '', startDate: '', departureTime: '', endDate: '',
-    arrivalTime: '', budget: '', carId: '', kmStart: '', totalKm: '', kmEnd: '', fuelAtDeparture: '', fuelAtArrival: '',
+    arrivalTime: '', budget: '', advanceAmount: '', carId: '', kmStart: '', totalKm: '', kmEnd: '', fuelAtDeparture: '', fuelAtArrival: '',
   });
 
   const { data: trip, isLoading, isError, refetch } = useQuery({
@@ -133,6 +133,7 @@ export default function TripDetailPage({
         endDate: editForm.endDate ? new Date(`${editForm.endDate}T12:00:00`).toISOString() : undefined,
         arrivalTime: editForm.arrivalTime || undefined,
         budget: editForm.budget ? Number(editForm.budget) : undefined,
+        advanceAmount: editForm.advanceAmount ? Number(editForm.advanceAmount) : null,
         carId: editForm.carId || null,
         kmStart: editForm.kmStart ? Number(editForm.kmStart) : undefined,
         totalKm: editForm.totalKm ? Number(editForm.totalKm) : undefined,
@@ -161,6 +162,7 @@ export default function TripDetailPage({
       endDate: trip.endDate?.slice(0, 10) ?? '',
       arrivalTime: trip.arrivalTime ?? '',
       budget: trip.budget != null ? String(trip.budget) : '',
+      advanceAmount: trip.advanceAmount != null ? String(trip.advanceAmount) : '',
       carId: trip.carId ?? '',
       kmStart: trip.kmStart != null ? String(trip.kmStart) : '',
       totalKm: trip.totalKm != null ? String(trip.totalKm) : '',
@@ -559,6 +561,10 @@ export default function TripDetailPage({
                   ? `${formatRON(trip.budget)} / ${formatRON(totalExpenses)}`
                   : formatRON(totalExpenses),
             },
+            {
+              label: 'Avans primit',
+              value: trip.advanceAmount != null ? formatRON(trip.advanceAmount) : '—',
+            },
           ].map((item) => (
             <div
               key={item.label}
@@ -642,6 +648,9 @@ export default function TripDetailPage({
                         {expense.merchantCif && (
                           <p className="text-gray-500 text-xs">CIF: {expense.merchantCif}</p>
                         )}
+                        {expense.documentNumber && (
+                          <p className="text-gray-500 text-xs">Nr. doc.: {expense.documentNumber}</p>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-slate-600 text-sm max-w-56">
                         <p>{expenseDetails(expense) ?? '—'}</p>
@@ -711,6 +720,7 @@ export default function TripDetailPage({
             <div><label className="mb-1.5 block text-sm font-semibold text-slate-700">Data întoarcerii</label><input type="date" min={editForm.startDate} className="app-input w-full" value={editForm.endDate} onChange={(e) => setEditForm({ ...editForm, endDate: e.target.value })} /></div>
             <div><label className="mb-1.5 block text-sm font-semibold text-slate-700">Ora sosirii</label><input type="time" className="app-input w-full" value={editForm.arrivalTime} onChange={(e) => setEditForm({ ...editForm, arrivalTime: e.target.value })} /></div>
             <div><label className="mb-1.5 block text-sm font-semibold text-slate-700">Buget (RON)</label><input type="number" min="0.01" step="0.01" className="app-input w-full" value={editForm.budget} onChange={(e) => setEditForm({ ...editForm, budget: e.target.value })} /></div>
+            <div><label className="mb-1.5 block text-sm font-semibold text-slate-700">Avans primit (RON)</label><input type="number" min="0" step="0.01" className="app-input w-full" value={editForm.advanceAmount} onChange={(e) => setEditForm({ ...editForm, advanceAmount: e.target.value })} /></div>
             <div><label className="mb-1.5 block text-sm font-semibold text-slate-700">Vehicul *</label><select required className="app-select w-full" value={editForm.carId} onChange={(e) => setEditForm({ ...editForm, carId: e.target.value })}><option value="">Selectează vehiculul</option>{(cars ?? []).map((car) => <option key={car.id} value={car.id}>{car.plateNumber} — {car.make} {car.model}</option>)}</select></div>
             <div><label className="mb-1.5 block text-sm font-semibold text-slate-700">Km plecare</label><input type="number" min="0" className="app-input w-full" value={editForm.kmStart} onChange={(e) => setEditForm({ ...editForm, kmStart: e.target.value })} /></div>
             <div><label className="mb-1.5 block text-sm font-semibold text-slate-700">Km parcurși</label><input type="number" min="1" className="app-input w-full" value={editForm.totalKm} onChange={(e) => setEditForm({ ...editForm, totalKm: e.target.value })} /></div>

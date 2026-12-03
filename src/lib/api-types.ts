@@ -5,6 +5,10 @@ export interface User {
   email: string;
   firstName: string | null;
   lastName: string | null;
+  /** Shown on the ordin de deplasare ("având funcţia de"). */
+  jobTitle?: string | null;
+  /** Identity document, e.g. "CI seria AB nr. 123456" ("Se legitimează cu"). */
+  idDocument?: string | null;
   companyId: string;
   role: UserRole;
   isActive?: boolean;
@@ -68,6 +72,9 @@ export interface Trip {
   endDate: string | null;
   arrivalTime: string | null;
   budget: number | null;
+  /** Cash advance handed out for the delegation ("Avans spre decontare"). */
+  advanceAmount?: number | null;
+  submittedAt?: string | null;
   carId: string | null;
   kmStart: number | null;
   totalKm: number | null;
@@ -102,6 +109,8 @@ export interface Expense {
   date: string;
   merchant: string | null;
   merchantCif: string | null;
+  /** Receipt / invoice number ("Nr. actului"). */
+  documentNumber?: string | null;
   notes: string | null;
   fuelLiters: number | null;
   fuelPricePerLiter: number | null;

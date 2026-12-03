@@ -49,6 +49,8 @@ export default function EchipaPage() {
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [editFirstName, setEditFirstName] = useState('');
   const [editLastName, setEditLastName] = useState('');
+  const [editJobTitle, setEditJobTitle] = useState('');
+  const [editIdDocument, setEditIdDocument] = useState('');
   const [editRole, setEditRole] = useState<UserRole>('EMPLOYEE');
   const [editIsActive, setEditIsActive] = useState(true);
 
@@ -84,6 +86,8 @@ export default function EchipaPage() {
         body: JSON.stringify({
           firstName: editFirstName.trim() || null,
           lastName: editLastName.trim() || null,
+          jobTitle: editJobTitle.trim() || null,
+          idDocument: editIdDocument.trim() || null,
           role: editRole,
           isActive: editIsActive,
         }),
@@ -122,6 +126,8 @@ export default function EchipaPage() {
     setEditingUser(user);
     setEditFirstName(user.firstName ?? '');
     setEditLastName(user.lastName ?? '');
+    setEditJobTitle(user.jobTitle ?? '');
+    setEditIdDocument(user.idDocument ?? '');
     setEditRole(user.role);
     setEditIsActive(user.isActive !== false);
   }
@@ -436,6 +442,23 @@ export default function EchipaPage() {
                 placeholder="Popescu"
               />
             </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Input
+                label="Funcția"
+                value={editJobTitle}
+                onChange={(e) => setEditJobTitle(e.target.value)}
+                placeholder="Șofer"
+              />
+              <Input
+                label="Act de identitate"
+                value={editIdDocument}
+                onChange={(e) => setEditIdDocument(e.target.value)}
+                placeholder="CI seria AB nr. 123456"
+              />
+            </div>
+            <p className="-mt-2 text-xs text-gray-500">
+              Funcția și actul de identitate apar pe ordinul de deplasare (delegație).
+            </p>
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-1.5">Rol</label>
               <select

@@ -95,7 +95,7 @@ export default function CheltuieliPage() {
   const [editing, setEditing] = useState<Expense | null>(null);
   const [expenseForm, setExpenseForm] = useState({
     tripId: '', category: 'ALTELE' as ExpenseCategory, amount: '', currency: 'RON',
-    date: new Date().toISOString().slice(0, 10), merchant: '', merchantCif: '', notes: '',
+    date: new Date().toISOString().slice(0, 10), merchant: '', merchantCif: '', documentNumber: '', notes: '',
     fuelLiters: '', fuelPricePerLiter: '', mileage: '', accommodationCheckIn: '',
     accommodationCheckOut: '', accommodationNights: '', verified: false,
   });
@@ -155,6 +155,7 @@ export default function CheltuieliPage() {
         date: new Date(`${expenseForm.date}T12:00:00`).toISOString(),
         merchant: expenseForm.merchant.trim(),
         merchantCif: expenseForm.merchantCif.trim(),
+        documentNumber: expenseForm.documentNumber.trim() || null,
         notes: expenseForm.notes.trim() || undefined,
         fuelLiters: expenseForm.category === 'COMBUSTIBIL' && expenseForm.fuelLiters ? Number(expenseForm.fuelLiters) : undefined,
         fuelPricePerLiter: expenseForm.category === 'COMBUSTIBIL' && expenseForm.fuelPricePerLiter ? Number(expenseForm.fuelPricePerLiter) : undefined,
@@ -199,7 +200,7 @@ export default function CheltuieliPage() {
 
   function openCreate() {
     setEditing(null);
-    setExpenseForm({ tripId: '', category: 'ALTELE', amount: '', currency: 'RON', date: new Date().toISOString().slice(0, 10), merchant: '', merchantCif: '', notes: '', fuelLiters: '', fuelPricePerLiter: '', mileage: '', accommodationCheckIn: '', accommodationCheckOut: '', accommodationNights: '', verified: false });
+    setExpenseForm({ tripId: '', category: 'ALTELE', amount: '', currency: 'RON', date: new Date().toISOString().slice(0, 10), merchant: '', merchantCif: '', documentNumber: '', notes: '', fuelLiters: '', fuelPricePerLiter: '', mileage: '', accommodationCheckIn: '', accommodationCheckOut: '', accommodationNights: '', verified: false });
     setFormOpen(true);
   }
 
@@ -208,7 +209,7 @@ export default function CheltuieliPage() {
     setExpenseForm({
       tripId: expense.tripId ?? '', category: expense.category, amount: String(expense.amount),
       currency: expense.currency, date: expense.date.slice(0, 10), merchant: expense.merchant ?? '',
-      merchantCif: expense.merchantCif ?? '', notes: expense.notes ?? '',
+      merchantCif: expense.merchantCif ?? '', documentNumber: expense.documentNumber ?? '', notes: expense.notes ?? '',
       fuelLiters: expense.fuelLiters != null ? String(expense.fuelLiters) : '',
       fuelPricePerLiter: expense.fuelPricePerLiter != null ? String(expense.fuelPricePerLiter) : '',
       mileage: expense.mileage != null ? String(expense.mileage) : '',
@@ -269,6 +270,7 @@ export default function CheltuieliPage() {
         'Categorie',
         'Comerciant',
         'CIF',
+        'Nr. document',
         'Note',
         'Sumă',
         'Monedă',
@@ -297,6 +299,7 @@ export default function CheltuieliPage() {
           CATEGORY_LABELS[expense.category],
           expense.merchant ?? '',
           expense.merchantCif ?? '',
+          expense.documentNumber ?? '',
           { value: expense.notes ?? '', wrap: true },
           { value: expense.amount, type: Number, format: '#,##0.00' },
           expense.currency,
@@ -321,7 +324,7 @@ export default function CheltuieliPage() {
         sheet: 'Cheltuieli',
         stickyRowsCount: 1,
         showGridLines: false,
-        columns: [13, 24, 16, 28, 16, 36, 14, 10, 12, 18, 14, 13, 13, 9].map(
+        columns: [13, 24, 16, 28, 16, 16, 36, 14, 10, 12, 18, 14, 13, 13, 9].map(
           (width) => ({ width })
         ),
       });
@@ -555,6 +558,9 @@ export default function CheltuieliPage() {
                           {e.merchantCif && (
                             <p className="text-gray-500 text-xs">CIF: {e.merchantCif}</p>
                           )}
+                          {e.documentNumber && (
+                            <p className="text-gray-500 text-xs">Nr. doc.: {e.documentNumber}</p>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-slate-500 text-sm max-w-40">
                           <p className="truncate">{e.notes ?? '—'}</p>
@@ -704,6 +710,7 @@ export default function CheltuieliPage() {
             <Input label="Data *" required type="date" value={expenseForm.date} onChange={(event) => setExpenseForm({ ...expenseForm, date: event.target.value })} />
             <Input label="Comerciant *" required value={expenseForm.merchant} onChange={(event) => setExpenseForm({ ...expenseForm, merchant: event.target.value })} />
             <Input label="CIF comerciant *" required value={expenseForm.merchantCif} onChange={(event) => setExpenseForm({ ...expenseForm, merchantCif: event.target.value })} />
+            <Input label="Nr. bon / factură" value={expenseForm.documentNumber} onChange={(event) => setExpenseForm({ ...expenseForm, documentNumber: event.target.value })} placeholder="ex. 0012345" />
             <div className="flex items-center gap-3 pt-7">
               <input id="expense-verified" type="checkbox" checked={expenseForm.verified} onChange={(event) => setExpenseForm({ ...expenseForm, verified: event.target.checked })} className="h-4 w-4 rounded border-slate-300 text-blue-600" />
               <label htmlFor="expense-verified" className="text-sm font-medium text-slate-700">Document verificat</label>
