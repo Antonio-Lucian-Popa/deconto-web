@@ -17,7 +17,7 @@ import { toast } from 'sonner';
 import { useState, useMemo } from 'react';
 
 const REPORT_TYPE_LABELS: Record<ReportType, string> = {
-  TRIP: 'Delegaţie',
+  TRIP: 'Ordin de deplasare',
   MONTHLY: 'Lunar',
   FOAIE_PARCURS: 'Foaie Parcurs',
   FOAIE_PARCURS_LUNAR: 'Foaie Parcurs Lunară',

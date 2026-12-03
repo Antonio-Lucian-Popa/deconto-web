@@ -98,6 +98,16 @@ export interface TripDetail extends Trip {
 
 export type ExpenseCategory = 'COMBUSTIBIL' | 'MASA' | 'CAZARE' | 'TRANSPORT' | 'DIURNA' | 'ALTELE';
 
+export type ExpenseDocumentType = 'BON_FISCAL' | 'FACTURA' | 'CHITANTA' | 'BILET' | 'ALTUL';
+
+export const DOCUMENT_TYPE_LABELS: Record<ExpenseDocumentType, string> = {
+  BON_FISCAL: 'Bon fiscal',
+  FACTURA: 'Factură',
+  CHITANTA: 'Chitanță',
+  BILET: 'Bilet',
+  ALTUL: 'Alt document',
+};
+
 export interface Expense {
   id: string;
   tripId: string | null;
@@ -111,6 +121,7 @@ export interface Expense {
   merchantCif: string | null;
   /** Receipt / invoice number ("Nr. actului"). */
   documentNumber?: string | null;
+  documentType?: ExpenseDocumentType | null;
   notes: string | null;
   fuelLiters: number | null;
   fuelPricePerLiter: number | null;

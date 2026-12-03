@@ -3,6 +3,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, apiDownload } from '@/lib/api-client';
 import type { Car, TripDetail, Report, UserRole } from '@/lib/api-types';
+import { DOCUMENT_TYPE_LABELS } from '@/lib/api-types';
 import { Header } from '@/components/layout/header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
@@ -272,9 +273,15 @@ export default function TripDetailPage({
   });
 
   const reportMutation = useMutation({
-    mutationFn: () => apiFetch<Report>(`/api/reports/trip/${id}`, { method: 'POST' }),
+    mutationFn: () =>
+      apiFetch<Report & { missingFields?: string[] }>(`/api/reports/trip/${id}`, { method: 'POST' }),
     onSuccess: (report) => {
-      toast.success('Raport PDF generat');
+      toast.success('Ordin de deplasare generat');
+      if (report.missingFields?.length) {
+        toast.warning(`Au rămas necompletate pe ordin: ${report.missingFields.join(', ')}`, {
+          duration: 10000,
+        });
+      }
       setGeneratedReport(report);
     },
     onError: (err: Error) => toast.error(err.message),
@@ -454,7 +461,7 @@ export default function TripDetailPage({
               onClick={() => reportMutation.mutate()}
               isLoading={reportMutation.isPending}
             >
-              <FileText size={16} /> Generează raport PDF
+              <FileText size={16} /> Generează ordin de deplasare
             </Button>
           ) : (
             <>
@@ -648,8 +655,11 @@ export default function TripDetailPage({
                         {expense.merchantCif && (
                           <p className="text-gray-500 text-xs">CIF: {expense.merchantCif}</p>
                         )}
-                        {expense.documentNumber && (
-                          <p className="text-gray-500 text-xs">Nr. doc.: {expense.documentNumber}</p>
+                        {(expense.documentType || expense.documentNumber) && (
+                          <p className="text-gray-500 text-xs">
+                            {expense.documentType ? DOCUMENT_TYPE_LABELS[expense.documentType] : 'Nr.'}
+                            {expense.documentNumber ? ` ${expense.documentNumber}` : ''}
+                          </p>
                         )}
                       </td>
                       <td className="px-4 py-3 text-slate-600 text-sm max-w-56">
