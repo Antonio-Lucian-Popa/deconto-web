@@ -16,12 +16,29 @@ import { useState } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { userDisplayName } from '@/hooks/use-users';
 
-const ROLE_LABELS: Record<UserRole, string> = {
-  ADMIN: 'Admin',
+// Role as picked in the UI: an admin is either the master admin (manages
+// other admins) or a simple admin (everything else an admin can do).
+type RoleChoice = 'ADMIN_MASTER' | 'ADMIN_SIMPLE' | 'MANAGER' | 'ACCOUNTANT' | 'EMPLOYEE';
+
+const ROLE_CHOICE_LABELS: Record<RoleChoice, string> = {
+  ADMIN_MASTER: 'Admin principal',
+  ADMIN_SIMPLE: 'Admin simplu',
   MANAGER: 'Manager',
   ACCOUNTANT: 'Contabil',
   EMPLOYEE: 'Angajat',
 };
+
+function roleChoiceOf(u: Pick<User, 'role' | 'adminType'>): RoleChoice {
+  if (u.role === 'ADMIN') return u.adminType === 'SIMPLE' ? 'ADMIN_SIMPLE' : 'ADMIN_MASTER';
+  return u.role;
+}
+
+function splitRoleChoice(choice: RoleChoice): { role: UserRole; adminType?: 'MASTER' | 'SIMPLE' } {
+  if (choice === 'ADMIN_MASTER') return { role: 'ADMIN', adminType: 'MASTER' };
+  if (choice === 'ADMIN_SIMPLE') return { role: 'ADMIN', adminType: 'SIMPLE' };
+  return { role: choice };
+}
+
 const ROLE_VARIANTS: Record<UserRole, 'danger' | 'default' | 'success' | 'gray'> = {
   ADMIN: 'danger',
   MANAGER: 'default',
@@ -44,14 +61,14 @@ export default function EchipaPage() {
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteFirstName, setInviteFirstName] = useState('');
   const [inviteLastName, setInviteLastName] = useState('');
-  const [inviteRole, setInviteRole] = useState<'MANAGER' | 'ACCOUNTANT' | 'EMPLOYEE'>('EMPLOYEE');
+  const [inviteRole, setInviteRole] = useState<RoleChoice>('EMPLOYEE');
   const [inviteResult, setInviteResult] = useState<InviteResult | null>(null);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [editFirstName, setEditFirstName] = useState('');
   const [editLastName, setEditLastName] = useState('');
   const [editJobTitle, setEditJobTitle] = useState('');
   const [editIdDocument, setEditIdDocument] = useState('');
-  const [editRole, setEditRole] = useState<UserRole>('EMPLOYEE');
+  const [editRole, setEditRole] = useState<RoleChoice>('EMPLOYEE');
   const [editIsActive, setEditIsActive] = useState(true);
 
   const { data: users, isLoading } = useQuery({
@@ -67,7 +84,7 @@ export default function EchipaPage() {
           email: inviteEmail,
           firstName: inviteFirstName || undefined,
           lastName: inviteLastName || undefined,
-          role: inviteRole,
+          ...splitRoleChoice(inviteRole),
         }),
       }),
     onSuccess: (data) => {
@@ -88,7 +105,10 @@ export default function EchipaPage() {
           lastName: editLastName.trim() || null,
           jobTitle: editJobTitle.trim() || null,
           idDocument: editIdDocument.trim() || null,
-          role: editRole,
+          // Admins cannot change their own role or admin type.
+          ...(editingUser.id === currentUser?.id
+            ? {}
+            : splitRoleChoice(editRole)),
           isActive: editIsActive,
         }),
       });
@@ -121,6 +141,9 @@ export default function EchipaPage() {
   }
 
   const isAdmin = currentUser?.role === 'ADMIN';
+  const isMasterAdmin = isAdmin && currentUser?.adminType !== 'SIMPLE';
+  // Only the master admin may edit or remove other admins.
+  const canManage = (u: User) => isAdmin && (u.role !== 'ADMIN' || isMasterAdmin);
 
   function openEditModal(user: User) {
     setEditingUser(user);
@@ -128,7 +151,7 @@ export default function EchipaPage() {
     setEditLastName(user.lastName ?? '');
     setEditJobTitle(user.jobTitle ?? '');
     setEditIdDocument(user.idDocument ?? '');
-    setEditRole(user.role);
+    setEditRole(roleChoiceOf(user));
     setEditIsActive(user.isActive !== false);
   }
 
@@ -221,7 +244,7 @@ export default function EchipaPage() {
                       </td>
                       <td className="px-4 py-3">
                         <Badge variant={ROLE_VARIANTS[u.role]}>
-                          {ROLE_LABELS[u.role]}
+                          {ROLE_CHOICE_LABELS[roleChoiceOf(u)]}
                         </Badge>
                       </td>
                       <td className="px-4 py-3">
@@ -234,6 +257,7 @@ export default function EchipaPage() {
                       </td>
                       {isAdmin && (
                         <td className="px-4 py-3">
+                          {canManage(u) && (
                           <div className="flex items-center gap-2">
                             <button
                               onClick={() => openEditModal(u)}
@@ -251,6 +275,7 @@ export default function EchipaPage() {
                               <Trash2 size={15} />
                             </button>
                           </div>
+                          )}
                         </td>
                       )}
                     </tr>
@@ -301,7 +326,7 @@ export default function EchipaPage() {
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <div>
                     <p className="text-gray-500 mb-1">Rol</p>
-                    <Badge variant={ROLE_VARIANTS[u.role]}>{ROLE_LABELS[u.role]}</Badge>
+                    <Badge variant={ROLE_VARIANTS[u.role]}>{ROLE_CHOICE_LABELS[roleChoiceOf(u)]}</Badge>
                   </div>
                   <div>
                     <p className="text-gray-500 mb-1">Status</p>
@@ -314,7 +339,7 @@ export default function EchipaPage() {
                     <p className="text-gray-300">{new Intl.DateTimeFormat('ro-RO').format(new Date(u.createdAt))}</p>
                   </div>
                 </div>
-                {isAdmin && (
+                {canManage(u) && (
                   <div className="flex gap-2 pt-1">
                     <Button variant="secondary" size="sm" className="flex-1 justify-center" onClick={() => openEditModal(u)}>
                       <Pencil size={14} /> Editează
@@ -392,13 +417,16 @@ export default function EchipaPage() {
               <label className="block text-sm font-medium text-gray-300 mb-1.5">{t('role')}</label>
               <select
                 value={inviteRole}
-                onChange={(e) => setInviteRole(e.target.value as typeof inviteRole)}
+                onChange={(e) => setInviteRole(e.target.value as RoleChoice)}
                 className="app-select w-full"
               >
                 <option value="EMPLOYEE">Angajat</option>
                 <option value="MANAGER">Manager</option>
                 <option value="ACCOUNTANT">Contabil</option>
+                {isMasterAdmin && <option value="ADMIN_SIMPLE">Admin simplu</option>}
+                {isMasterAdmin && <option value="ADMIN_MASTER">Admin principal</option>}
               </select>
+              <RoleHint choice={inviteRole} />
             </div>
             <div className="flex justify-end gap-3 pt-1">
               <Button variant="secondary" onClick={handleCloseInvite}>Anulează</Button>
@@ -463,15 +491,17 @@ export default function EchipaPage() {
               <label className="block text-sm font-medium text-gray-300 mb-1.5">Rol</label>
               <select
                 value={editRole}
-                onChange={(e) => setEditRole(e.target.value as UserRole)}
+                onChange={(e) => setEditRole(e.target.value as RoleChoice)}
                 disabled={editingUser.id === currentUser?.id}
                 className="app-select w-full"
               >
-                <option value="ADMIN">Admin</option>
+                {(isMasterAdmin || editRole === 'ADMIN_MASTER') && <option value="ADMIN_MASTER">Admin principal</option>}
+                {(isMasterAdmin || editRole === 'ADMIN_SIMPLE') && <option value="ADMIN_SIMPLE">Admin simplu</option>}
                 <option value="MANAGER">Manager</option>
                 <option value="ACCOUNTANT">Contabil</option>
                 <option value="EMPLOYEE">Angajat</option>
               </select>
+              <RoleHint choice={editRole} />
             </div>
             <label className="flex items-center justify-between gap-3 p-3 bg-white/[0.055] border border-white/10 rounded-lg">
               <span>
@@ -503,4 +533,16 @@ export default function EchipaPage() {
       </Modal>
     </div>
   );
+}
+
+const ROLE_HINTS: Record<RoleChoice, string> = {
+  ADMIN_MASTER: 'Acces complet, inclusiv adăugarea, modificarea și ștergerea altor admini.',
+  ADMIN_SIMPLE: 'Gestionează echipa, flota, delegațiile și setările firmei, dar nu poate modifica alți admini.',
+  MANAGER: 'Vede toate delegațiile și cheltuielile și aprobă sau respinge deconturi.',
+  ACCOUNTANT: 'Vede datele firmei și generează rapoarte și documente, fără să modifice.',
+  EMPLOYEE: 'Își gestionează doar propriile delegații și cheltuieli.',
+};
+
+function RoleHint({ choice }: { choice: RoleChoice }) {
+  return <p className="mt-1.5 text-xs text-gray-500">{ROLE_HINTS[choice]}</p>;
 }

@@ -11,8 +11,11 @@ export interface User {
   idDocument?: string | null;
   companyId: string;
   role: UserRole;
+  /** Only for ADMIN: MASTER can manage other admins, SIMPLE cannot. */
+  adminType?: 'MASTER' | 'SIMPLE' | null;
   isActive?: boolean;
   createdAt: string;
+  invitationPending?: boolean;
 }
 
 export interface MyCompany {
