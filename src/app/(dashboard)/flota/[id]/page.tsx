@@ -648,13 +648,35 @@ export default function CarDetailPage({ params }: { params: Promise<{ id: string
         open={editOpen}
         onClose={() => setEditOpen(false)}
         title="Editează date vehicul"
-        size="sm"
+        size="lg"
       >
         <div className="space-y-4">
           <p className="text-gray-400 text-sm">
             Datele apar pe foaia de parcurs. <span className="font-medium text-slate-950">Norma de consum</span> este
             folosită pentru calculul consumului normat per deplasare.
           </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">Marcă *</label>
+              <input required className="app-input w-full" value={form.make} onChange={(e) => setForm((f) => ({ ...f, make: e.target.value }))} />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">Model *</label>
+              <input required className="app-input w-full" value={form.model} onChange={(e) => setForm((f) => ({ ...f, model: e.target.value }))} />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">Număr de înmatriculare *</label>
+              <input required className="app-input w-full" value={form.plateNumber} onChange={(e) => setForm((f) => ({ ...f, plateNumber: e.target.value }))} />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">An fabricație</label>
+              <input type="number" min="1900" max="2100" className="app-input w-full" value={form.year} onChange={(e) => setForm((f) => ({ ...f, year: e.target.value }))} />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">Serie șasiu (VIN)</label>
+              <input className="app-input w-full" value={form.vin} onChange={(e) => setForm((f) => ({ ...f, vin: e.target.value }))} />
+            </div>
+          </div>
           <div>
               <label className="block text-sm font-medium text-slate-700 mb-1.5">Categoria vehiculului</label>
             <input
