@@ -75,6 +75,11 @@ export interface Trip {
   /** Cash advance handed out for the delegation ("Avans spre decontare"). */
   advanceAmount?: number | null;
   submittedAt?: string | null;
+  /** "Sosit" / "Plecat" at the destination, on the ordin de deplasare. */
+  destArrivalDate?: string | null;
+  destArrivalTime?: string | null;
+  destDepartureDate?: string | null;
+  destDepartureTime?: string | null;
   carId: string | null;
   kmStart: number | null;
   totalKm: number | null;
