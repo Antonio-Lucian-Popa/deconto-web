@@ -20,7 +20,12 @@ export default function SetariPage() {
   const { user, updateUser } = useAuth();
   const queryClient = useQueryClient();
 
-  const [profileForm, setProfileForm] = useState({ firstName: '', lastName: '' });
+  const [profileForm, setProfileForm] = useState({
+    firstName: '',
+    lastName: '',
+    jobTitle: '',
+    idDocument: '',
+  });
   const [form, setForm] = useState({ name: '', cif: '', accountantEmail: '' });
   const [customCategories, setCustomCategories] = useState<string[]>([]);
   const [newCategory, setNewCategory] = useState('');
@@ -40,7 +45,12 @@ export default function SetariPage() {
 
   useEffect(() => {
     if (user) {
-      setProfileForm({ firstName: user.firstName ?? '', lastName: user.lastName ?? '' });
+      setProfileForm({
+        firstName: user.firstName ?? '',
+        lastName: user.lastName ?? '',
+        jobTitle: user.jobTitle ?? '',
+        idDocument: user.idDocument ?? '',
+      });
     }
   }, [user]);
 
@@ -72,11 +82,18 @@ export default function SetariPage() {
         body: JSON.stringify({
           firstName: profileForm.firstName.trim() || null,
           lastName: profileForm.lastName.trim() || null,
+          jobTitle: profileForm.jobTitle.trim() || null,
+          idDocument: profileForm.idDocument.trim() || null,
         }),
       }),
     onSuccess: (updated) => {
-      toast.success('Nume actualizat');
-      updateUser({ firstName: updated.firstName, lastName: updated.lastName });
+      toast.success('Profil actualizat');
+      updateUser({
+        firstName: updated.firstName,
+        lastName: updated.lastName,
+        jobTitle: updated.jobTitle ?? null,
+        idDocument: updated.idDocument ?? null,
+      });
       queryClient.invalidateQueries({ queryKey: ['users'] });
     },
     onError: (err: Error) => toast.error(err.message),
@@ -170,7 +187,7 @@ export default function SetariPage() {
               <h2 className="font-semibold text-slate-950">Profilul meu</h2>
             </div>
             <p className="-mt-2 text-sm text-slate-500">
-              Schimbă-ți numele afișat în aplicație și folosit pe documente.
+              Numele, funcția și actul de identitate apar pe documente (ex. ordinul de deplasare).
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
               <Input
@@ -185,11 +202,23 @@ export default function SetariPage() {
                 onChange={(e) => setProfileForm({ ...profileForm, lastName: e.target.value })}
                 placeholder="Nume"
               />
+              <Input
+                label="Funcția"
+                value={profileForm.jobTitle}
+                onChange={(e) => setProfileForm({ ...profileForm, jobTitle: e.target.value })}
+                placeholder="ex. Șofer"
+              />
+              <Input
+                label="Act de identitate"
+                value={profileForm.idDocument}
+                onChange={(e) => setProfileForm({ ...profileForm, idDocument: e.target.value })}
+                placeholder="CI seria AB nr. 123456"
+              />
             </div>
             <Input label="Email" value={user?.email ?? ''} disabled />
             <div className="flex justify-end">
               <Button onClick={() => profileMutation.mutate()} isLoading={profileMutation.isPending}>
-                <Save size={16} /> Salvează numele
+                <Save size={16} /> Salvează profilul
               </Button>
             </div>
           </div>

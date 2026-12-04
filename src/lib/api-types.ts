@@ -5,10 +5,17 @@ export interface User {
   email: string;
   firstName: string | null;
   lastName: string | null;
+  /** Shown on the ordin de deplasare ("având funcţia de"). */
+  jobTitle?: string | null;
+  /** Identity document, e.g. "CI seria AB nr. 123456" ("Se legitimează cu"). */
+  idDocument?: string | null;
   companyId: string;
   role: UserRole;
+  /** Only for ADMIN: MASTER can manage other admins, SIMPLE cannot. */
+  adminType?: 'MASTER' | 'SIMPLE' | null;
   isActive?: boolean;
   createdAt: string;
+  invitationPending?: boolean;
 }
 
 export interface MyCompany {
@@ -68,6 +75,15 @@ export interface Trip {
   endDate: string | null;
   arrivalTime: string | null;
   budget: number | null;
+  /** Cash advance handed out for the delegation ("Avans spre decontare"). */
+  advanceAmount?: number | null;
+  submittedAt?: string | null;
+  approvedAt?: string | null;
+  /** "Sosit" / "Plecat" at the destination, on the ordin de deplasare. */
+  destArrivalDate?: string | null;
+  destArrivalTime?: string | null;
+  destDepartureDate?: string | null;
+  destDepartureTime?: string | null;
   carId: string | null;
   kmStart: number | null;
   totalKm: number | null;
@@ -91,6 +107,16 @@ export interface TripDetail extends Trip {
 
 export type ExpenseCategory = 'COMBUSTIBIL' | 'MASA' | 'CAZARE' | 'TRANSPORT' | 'DIURNA' | 'ALTELE';
 
+export type ExpenseDocumentType = 'BON_FISCAL' | 'FACTURA' | 'CHITANTA' | 'BILET' | 'ALTUL';
+
+export const DOCUMENT_TYPE_LABELS: Record<ExpenseDocumentType, string> = {
+  BON_FISCAL: 'Bon fiscal',
+  FACTURA: 'Factură',
+  CHITANTA: 'Chitanță',
+  BILET: 'Bilet',
+  ALTUL: 'Alt document',
+};
+
 export interface Expense {
   id: string;
   tripId: string | null;
@@ -102,6 +128,9 @@ export interface Expense {
   date: string;
   merchant: string | null;
   merchantCif: string | null;
+  /** Receipt / invoice number ("Nr. actului"). */
+  documentNumber?: string | null;
+  documentType?: ExpenseDocumentType | null;
   notes: string | null;
   fuelLiters: number | null;
   fuelPricePerLiter: number | null;

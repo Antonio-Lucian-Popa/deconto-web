@@ -68,7 +68,7 @@ export default function DeconturiPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [tripForm, setTripForm] = useState({
     departureLocation: '', destination: '', purpose: '', startDate: new Date().toISOString().slice(0, 10),
-    departureTime: '', endDate: '', budget: '', carId: '', kmStart: '', totalKm: '', fuelAtDeparture: '',
+    departureTime: '', endDate: '', budget: '', advanceAmount: '', carId: '', kmStart: '', totalKm: '', fuelAtDeparture: '',
   });
 
   useEffect(() => {
@@ -117,6 +117,7 @@ export default function DeconturiPage() {
         departureTime: tripForm.departureTime || undefined,
         endDate: tripForm.endDate ? new Date(`${tripForm.endDate}T12:00:00`).toISOString() : undefined,
         budget: tripForm.budget ? Number(tripForm.budget) : undefined,
+        advanceAmount: tripForm.advanceAmount ? Number(tripForm.advanceAmount) : undefined,
         carId: tripForm.carId,
         kmStart: tripForm.kmStart ? Number(tripForm.kmStart) : undefined,
         totalKm: tripForm.totalKm ? Number(tripForm.totalKm) : undefined,
@@ -182,7 +183,7 @@ export default function DeconturiPage() {
               <p className="mt-1 text-sm text-slate-500">Creează, completează și urmărește delegațiile companiei.</p>
             </div>
             <Button onClick={() => {
-              setTripForm({ departureLocation: '', destination: '', purpose: '', startDate: new Date().toISOString().slice(0, 10), departureTime: '', endDate: '', budget: '', carId: cars?.[0]?.id ?? '', kmStart: '', totalKm: '', fuelAtDeparture: '' });
+              setTripForm({ departureLocation: '', destination: '', purpose: '', startDate: new Date().toISOString().slice(0, 10), departureTime: '', endDate: '', budget: '', advanceAmount: '', carId: cars?.[0]?.id ?? '', kmStart: '', totalKm: '', fuelAtDeparture: '' });
               setCreateOpen(true);
             }}><Plus size={16} /> {t('newTrip')}</Button>
           </div>
@@ -440,6 +441,7 @@ export default function DeconturiPage() {
             <Input label="Ora plecării" type="time" value={tripForm.departureTime} onChange={(event) => setTripForm({ ...tripForm, departureTime: event.target.value })} />
             <Input label="Data întoarcerii" type="date" min={tripForm.startDate} value={tripForm.endDate} onChange={(event) => setTripForm({ ...tripForm, endDate: event.target.value })} />
             <Input label="Buget estimat (RON)" type="number" min="0.01" step="0.01" value={tripForm.budget} onChange={(event) => setTripForm({ ...tripForm, budget: event.target.value })} />
+            <Input label="Avans primit (RON)" type="number" min="0" step="0.01" value={tripForm.advanceAmount} onChange={(event) => setTripForm({ ...tripForm, advanceAmount: event.target.value })} />
             <div className="sm:col-span-2">
               <Select label="Vehicul *" required value={tripForm.carId} onChange={(event) => setTripForm({ ...tripForm, carId: event.target.value })}>
                 <option value="">Selectează vehiculul</option>
