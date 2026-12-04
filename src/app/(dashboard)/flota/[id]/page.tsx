@@ -180,6 +180,20 @@ export default function CarDetailPage({ params }: { params: Promise<{ id: string
     setEditOpen(true);
   }
 
+  // Change how many days before expiry the push notifications start.
+  const notifyMutation = useMutation({
+    mutationFn: ({ reminderId, notifyBeforeDays }: { reminderId: string; notifyBeforeDays: number }) =>
+      apiFetch(`/api/reminders/${reminderId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ notifyBeforeDays }),
+      }),
+    onSuccess: () => {
+      toast.success('Interval de notificare salvat');
+      queryClient.invalidateQueries({ queryKey: ['reminders', id] });
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
   // Renew reminder
   const renewMutation = useMutation({
     mutationFn: ({ reminderId, expiresAt }: { reminderId: string; expiresAt: string }) =>
@@ -491,6 +505,27 @@ export default function CarDetailPage({ params }: { params: Promise<{ id: string
                         {r.notes && <p className="text-gray-500 text-xs mt-0.5">{r.notes}</p>}
                       </div>
                     </div>
+                    <div className="flex items-center gap-3">
+                    <label className="flex items-center gap-2 text-xs text-gray-500">
+                      Anunță cu
+                      <select
+                        className="app-select h-8 py-0 text-sm"
+                        value={r.notifyBeforeDays}
+                        disabled={notifyMutation.isPending}
+                        onChange={(e) =>
+                          notifyMutation.mutate({ reminderId: r.id, notifyBeforeDays: Number(e.target.value) })
+                        }
+                      >
+                        {[...new Set([1, 3, 7, 14, 30, 60, r.notifyBeforeDays])]
+                          .sort((x, y) => x - y)
+                          .map((d) => (
+                            <option key={d} value={d}>
+                              {d === 1 ? '1 zi' : `${d} zile`}
+                            </option>
+                          ))}
+                      </select>
+                      înainte
+                    </label>
                     <Button
                       variant="secondary"
                       size="sm"
@@ -501,6 +536,7 @@ export default function CarDetailPage({ params }: { params: Promise<{ id: string
                     >
                       <RefreshCw size={14} /> Reînnoire
                     </Button>
+                    </div>
                   </div>
                 );
               })
@@ -584,28 +620,6 @@ export default function CarDetailPage({ params }: { params: Promise<{ id: string
           <p className="text-gray-400 text-sm">
             Selectează noua dată de expirare pentru documentul <span className="font-medium text-slate-950">{renewModal?.title}</span>.
           </p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">Marcă *</label>
-              <input required className="app-input w-full" value={form.make} onChange={(e) => setForm((f) => ({ ...f, make: e.target.value }))} />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">Model *</label>
-              <input required className="app-input w-full" value={form.model} onChange={(e) => setForm((f) => ({ ...f, model: e.target.value }))} />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">Număr de înmatriculare *</label>
-              <input required className="app-input w-full" value={form.plateNumber} onChange={(e) => setForm((f) => ({ ...f, plateNumber: e.target.value }))} />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">An fabricație</label>
-              <input type="number" min="1900" max="2100" className="app-input w-full" value={form.year} onChange={(e) => setForm((f) => ({ ...f, year: e.target.value }))} />
-            </div>
-            <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">Serie șasiu (VIN)</label>
-              <input className="app-input w-full" value={form.vin} onChange={(e) => setForm((f) => ({ ...f, vin: e.target.value }))} />
-            </div>
-          </div>
           <div>
             <label className="block text-sm font-medium text-gray-300 mb-1.5">Nouă dată expirare</label>
             <input
