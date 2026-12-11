@@ -182,14 +182,14 @@ export default function DeconturiPage() {
               <h2 className="text-xl font-bold text-slate-950">Deconturi de deplasare</h2>
               <p className="mt-1 text-sm text-slate-500">Creează, completează și urmărește delegațiile companiei.</p>
             </div>
-            <Button onClick={() => {
+            <Button data-tour="trips-new" onClick={() => {
               setTripForm({ departureLocation: '', destination: '', purpose: '', startDate: new Date().toISOString().slice(0, 10), departureTime: '', endDate: '', budget: '', advanceAmount: '', carId: cars?.[0]?.id ?? '', kmStart: '', totalKm: '', fuelAtDeparture: '' });
               setCreateOpen(true);
             }}><Plus size={16} /> {t('newTrip')}</Button>
           </div>
         )}
         {/* Filters row */}
-        <div className="app-filter-bar">
+        <div data-tour="trips-filters" className="app-filter-bar">
           {/* Search */}
           <div className="relative">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
@@ -257,7 +257,7 @@ export default function DeconturiPage() {
         </div>
 
         {/* Table */}
-        <div className="app-panel overflow-hidden">
+        <div data-tour="trips-table" className="app-panel overflow-hidden">
           <div className="overflow-x-auto">
             <table className="app-table">
               <thead>

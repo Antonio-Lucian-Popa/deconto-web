@@ -103,11 +103,11 @@ export default function FlotaPage() {
             <h2 className="text-xl font-bold text-slate-950">Vehiculele companiei</h2>
             <p className="mt-1 text-sm text-slate-500">Date tehnice, documente, costuri și poziții GPS.</p>
           </div>
-          {canManage && <Button onClick={() => setCreateOpen(true)}><Plus size={16} /> Adaugă vehicul</Button>}
+          {canManage && <Button data-tour="fleet-add" onClick={() => setCreateOpen(true)}><Plus size={16} /> Adaugă vehicul</Button>}
         </div>
         {/* Summary bar */}
         {!isLoading && fleet && fleet.length > 0 && (
-          <div className="app-panel-soft flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-6">
+          <div data-tour="fleet-summary" className="app-panel-soft flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-6">
             <span className="text-slate-600 text-sm">
               <span className="text-slate-950 font-semibold">{fleet.length}</span> mașini în flotă
             </span>
@@ -146,7 +146,7 @@ export default function FlotaPage() {
             {canManage && <Button className="mt-2" onClick={() => setCreateOpen(true)}><Plus size={16} /> Adaugă primul vehicul</Button>}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div data-tour="fleet-cards" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {fleet?.map((car) => {
               const hasExpired = car.documents.some((d) => d.status === 'expired');
               const hasSoon = car.documents.some((d) => d.status === 'expires_soon');

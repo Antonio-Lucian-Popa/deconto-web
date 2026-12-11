@@ -181,7 +181,7 @@ export default function SetariPage() {
       <div className="app-content">
         <div className="max-w-3xl space-y-6">
           {/* My profile — available to every user */}
-          <div className="app-panel p-5 sm:p-6 space-y-4">
+          <div data-tour="settings-profile" className="app-panel p-5 sm:p-6 space-y-4">
             <div className="flex items-center gap-2">
               <UserRound size={18} className="text-blue-600" />
               <h2 className="font-semibold text-slate-950">Profilul meu</h2>
@@ -225,7 +225,7 @@ export default function SetariPage() {
 
           {/* Company info card — admins only */}
           {!isReadOnly && (
-          <div className="app-panel p-5 sm:p-6 space-y-4">
+          <div data-tour="settings-company" className="app-panel p-5 sm:p-6 space-y-4">
             <h2 className="text-white font-semibold">Informații companie</h2>
             {isLoading ? (
               <div className="space-y-4">
@@ -262,7 +262,7 @@ export default function SetariPage() {
 
           {/* Custom categories — admins only */}
           {!isReadOnly && (
-          <div className="app-panel p-5 sm:p-6 space-y-4">
+          <div data-tour="settings-categories" className="app-panel p-5 sm:p-6 space-y-4">
             <div>
               <h2 className="text-white font-semibold">Categorii personalizate cheltuieli</h2>
               <p className="text-gray-500 text-sm mt-1">
@@ -319,7 +319,7 @@ export default function SetariPage() {
 
           {/* AI / OCR settings */}
           {!isReadOnly && (
-            <div className="app-panel p-5 sm:p-6 space-y-4">
+            <div data-tour="settings-ai" className="app-panel p-5 sm:p-6 space-y-4">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2">

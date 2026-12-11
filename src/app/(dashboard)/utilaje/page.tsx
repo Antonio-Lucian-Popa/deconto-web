@@ -171,12 +171,12 @@ export default function UtilajePage() {
             </p>
           </div>
           {canManage && tab === 'utilaje' && (
-            <Button onClick={openCreate}><Plus size={16} /> Adaugă utilaj</Button>
+            <Button data-tour="utilaje-add" onClick={openCreate}><Plus size={16} /> Adaugă utilaj</Button>
           )}
         </div>
 
         {/* Tabs */}
-        <div className="inline-flex gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+        <div data-tour="utilaje-tabs" className="inline-flex gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
           {([
             { id: 'utilaje', label: 'Utilaje', icon: <Settings2 size={15} /> },
             { id: 'bonuri', label: 'Bonuri de consum', icon: <Receipt size={15} /> },
@@ -206,7 +206,7 @@ export default function UtilajePage() {
           />
         ) : (
         <>
-        <div className="app-filter-bar">
+        <div data-tour="utilaje-search" className="app-filter-bar">
           <div className="relative w-full sm:w-80">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
             <input

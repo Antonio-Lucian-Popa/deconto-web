@@ -351,10 +351,10 @@ export default function CheltuieliPage() {
             <h2 className="text-xl font-bold text-slate-950">Registrul cheltuielilor</h2>
             <p className="mt-1 text-sm text-slate-500">Adaugă și corectează bonurile și facturile companiei.</p>
           </div>
-          {user?.role !== 'ACCOUNTANT' && <Button onClick={openCreate}><Plus size={16} /> Adaugă cheltuială</Button>}
+          {user?.role !== 'ACCOUNTANT' && <Button data-tour="expenses-add" onClick={openCreate}><Plus size={16} /> Adaugă cheltuială</Button>}
         </div>
         {/* Filters */}
-        <div className="app-filter-bar">
+        <div data-tour="expenses-filters" className="app-filter-bar">
           {/* Search */}
           <div className="relative">
             <Search
@@ -450,7 +450,7 @@ export default function CheltuieliPage() {
           </div>
 
           {/* Exports */}
-          <div className="sm:ml-auto flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          <div data-tour="expenses-export" className="sm:ml-auto flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             <Button variant="secondary" isLoading={exportingCsv} onClick={handleCsvExport}>
               <Download size={16} /> {tCommon('export')}
             </Button>
@@ -483,7 +483,7 @@ export default function CheltuieliPage() {
         )}
 
         {/* Table */}
-        <div className="app-panel overflow-hidden">
+        <div data-tour="expenses-table" className="app-panel overflow-hidden">
           <div className="overflow-x-auto">
             <table className="app-table">
               <thead>

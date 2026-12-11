@@ -5,6 +5,9 @@ import { Badge } from '@/components/ui/badge';
 import type { UserRole } from '@/lib/api-types';
 import { Notifications } from '@/components/layout/notifications';
 import { UserMenu } from '@/components/layout/user-menu';
+import { pageTourFor, startPageTour } from '@/components/onboarding/onboarding-tour';
+import { usePathname } from 'next/navigation';
+import { CircleHelp } from 'lucide-react';
 
 const roleLabels: Record<UserRole, string> = {
   ADMIN: 'Admin',
@@ -22,6 +25,8 @@ const roleVariants: Record<UserRole, 'default' | 'success' | 'warning' | 'info' 
 
 export function Header({ title }: { title: string }) {
   const { user } = useAuth();
+  const pathname = usePathname();
+  const hasGuide = pageTourFor(pathname) != null;
   return (
     <header className="relative z-30 flex min-h-[72px] items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur-xl sm:px-6 lg:px-8">
       <div className="min-w-0">
@@ -30,6 +35,18 @@ export function Header({ title }: { title: string }) {
       </div>
       {user && (
         <div className="flex items-center gap-2 min-w-0 sm:gap-3">
+          {hasGuide && (
+            <button
+              type="button"
+              onClick={startPageTour}
+              data-tour="page-help"
+              title="Ghidul paginii"
+              aria-label="Ghidul paginii"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 shadow-sm transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+            >
+              <CircleHelp size={18} />
+            </button>
+          )}
           <Notifications />
           <Badge variant={roleVariants[user.role]} className="hidden sm:inline-flex">{roleLabels[user.role]}</Badge>
           <UserMenu />
