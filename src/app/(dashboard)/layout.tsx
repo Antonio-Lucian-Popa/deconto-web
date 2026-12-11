@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
 import { Sidebar } from '@/components/layout/sidebar';
 import { Skeleton } from '@/components/ui/skeleton';
+import { OnboardingTour } from '@/components/onboarding/onboarding-tour';
 import { Menu, X } from 'lucide-react';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -75,6 +76,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <main className="flex-1 flex flex-col overflow-hidden pt-16 md:pt-0 min-w-0">
         {children}
       </main>
+      <OnboardingTour />
     </div>
   );
 }

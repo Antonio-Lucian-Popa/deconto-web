@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronDown, LogOut, Settings } from 'lucide-react';
+import { ChevronDown, GraduationCap, LogOut, Settings } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import type { User } from '@/lib/api-types';
 import { clsx } from 'clsx';
+import { startOnboardingTour } from '@/components/onboarding/onboarding-tour';
 
 function displayName(user: Pick<User, 'firstName' | 'lastName' | 'email'>) {
   const name = [user.firstName, user.lastName].filter(Boolean).join(' ').trim();
@@ -38,7 +39,7 @@ export function UserMenu() {
   const initial = (user.firstName?.[0] || user.email[0]).toUpperCase();
 
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative" ref={ref} data-tour="user-menu">
       <button
         onClick={() => setOpen((v) => !v)}
         className={clsx(
@@ -71,6 +72,15 @@ export function UserMenu() {
             >
               <Settings size={16} className="text-slate-400" /> Setări
             </Link>
+            <button
+              onClick={() => {
+                setOpen(false);
+                startOnboardingTour();
+              }}
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+            >
+              <GraduationCap size={16} className="text-slate-400" /> Tutorial aplicație
+            </button>
             <button
               onClick={() => void logout()}
               className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"

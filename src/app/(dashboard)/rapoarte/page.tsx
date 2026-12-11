@@ -79,9 +79,12 @@ export default function RapoartePage() {
   const [showHelp, setShowHelp] = useState(false);
   const [downloadingZip, setDownloadingZip] = useState(false);
   const [genMonth, setGenMonth] = useState(() => new Date().toISOString().slice(0, 7));
-  const [genTypes, setGenTypes] = useState<Record<'MONTHLY' | 'FOAIE_PARCURS_LUNAR' | 'BON_CONSUM_COMBUSTIBIL', boolean>>({
+  const [genTypes, setGenTypes] = useState<
+    Record<'MONTHLY' | 'FOAIE_PARCURS_LUNAR' | 'TRIP' | 'BON_CONSUM_COMBUSTIBIL', boolean>
+  >({
     MONTHLY: true,
     FOAIE_PARCURS_LUNAR: true,
+    TRIP: true,
     BON_CONSUM_COMBUSTIBIL: true,
   });
 
@@ -181,6 +184,8 @@ export default function RapoartePage() {
       return apiFetch<{
         monthly: 'generated' | 'exists' | 'no-data' | 'skipped';
         foiParcurs: { generated: number; skippedExisting: number; carsWithoutTrips: number };
+        // Absent from API versions older than ordine in generate-month.
+        ordine?: { generated: number; skippedExisting: number };
         bonConsum: { generated: number; skippedExisting: number };
       }>('/api/reports/generate-month', {
         method: 'POST',
@@ -191,8 +196,15 @@ export default function RapoartePage() {
       const parts: string[] = [];
       if (res.monthly === 'generated') parts.push('1 raport lunar');
       if (res.foiParcurs.generated > 0) parts.push(`${res.foiParcurs.generated} foi de parcurs`);
+      const ordineGenerated = res.ordine?.generated ?? 0;
+      if (ordineGenerated > 0)
+        parts.push(ordineGenerated === 1 ? '1 ordin de deplasare' : `${ordineGenerated} ordine de deplasare`);
       if (res.bonConsum.generated > 0) parts.push(`${res.bonConsum.generated} bonuri consum`);
-      const total = (res.monthly === 'generated' ? 1 : 0) + res.foiParcurs.generated + res.bonConsum.generated;
+      const total =
+        (res.monthly === 'generated' ? 1 : 0) +
+        res.foiParcurs.generated +
+        ordineGenerated +
+        res.bonConsum.generated;
       if (total === 0) {
         toast.info('Nimic nou de generat pentru luna selectată (deja există sau nu sunt date).');
       } else {
@@ -620,7 +632,7 @@ export default function RapoartePage() {
             </p>
             <div className="space-y-3">
               {[
-                { icon: <CalendarRange size={16} />, title: 'Generează luna', body: 'Creează dintr-un singur clic toate documentele unei luni (raport de cheltuieli, foi de parcurs per mașină și bonuri de consum). Sare peste cele deja generate, deci o poți rula din nou fără duplicate.' },
+                { icon: <CalendarRange size={16} />, title: 'Generează luna', body: 'Creează dintr-un singur clic toate documentele unei luni (raport de cheltuieli, foi de parcurs per mașină, ordine de deplasare și bonuri de consum). Sare peste cele deja generate, deci o poți rula din nou fără duplicate.' },
                 { icon: <FolderArchive size={16} />, title: 'Descarcă ZIP', body: 'Descarcă într-o singură arhivă toate documentele din selecția curentă (după lună și/sau tip). Întâi alege luna/tipul din filtre, apoi apasă butonul.' },
                 { icon: <Plus size={16} />, title: 'Raport lunar nou', body: 'Generează un raport de cheltuieli pentru o lună — pentru toți angajații sau doar pentru unul ales.' },
                 { icon: <Route size={16} />, title: 'Foaie de parcurs lunară', body: 'Generează foaia de parcurs legală pentru o mașină, pe luna aleasă, cu kilometraj și consum normat.' },
@@ -678,6 +690,7 @@ export default function RapoartePage() {
               {([
                 { key: 'MONTHLY', label: 'Raport cheltuieli lunar', desc: 'Toate cheltuielile companiei pe lună' },
                 { key: 'FOAIE_PARCURS_LUNAR', label: 'Foi de parcurs lunare', desc: 'Câte una per mașină cu deplasări' },
+                { key: 'TRIP', label: 'Ordine de deplasare', desc: 'Câte unul pentru fiecare deplasare din lună' },
                 { key: 'BON_CONSUM_COMBUSTIBIL', label: 'Bonuri consum combustibil', desc: 'PDF pentru fiecare bon al lunii' },
               ] as const).map((item) => (
                 <label
@@ -778,10 +791,10 @@ export default function RapoartePage() {
                           </Badge>
                         </td>
                         <td className="px-4 py-3 text-gray-300 text-sm">
-                          {r.month
+                          {r.tripId
+                            ? `Decont ${r.tripId.slice(0, 8)}...${r.month ? ` · ${formatMonth(r.month)}` : ''}`
+                            : r.month
                             ? formatMonth(r.month)
-                            : r.tripId
-                            ? `Decont ${r.tripId.slice(0, 8)}...`
                             : '—'}
                         </td>
                         <td className="px-4 py-3 text-gray-300 text-sm">

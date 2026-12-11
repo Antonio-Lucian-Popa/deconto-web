@@ -95,7 +95,7 @@ export function CompanySwitcher({ variant = 'dark', className }: CompanySwitcher
   }
 
   return (
-    <div className={clsx('relative', className)} ref={ref}>
+    <div className={clsx('relative', className)} ref={ref} data-tour="company-switcher">
       <button
         type="button"
         onClick={() => canSwitch && setOpen((v) => !v)}
