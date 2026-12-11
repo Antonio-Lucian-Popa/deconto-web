@@ -26,6 +26,22 @@ const PLAN_LABELS: Record<string, string> = {
   ENTERPRISE: 'Enterprise',
 };
 
+// Same wording as the plans on the public pricing page.
+const PLAN_DETAILS: Record<BillingPlan['tier'], { desc: string; features: string[] }> = {
+  START: {
+    desc: 'Pentru firme mici care vor să scape de hârtii și fișiere împrăștiate.',
+    features: ['1 administrator și 1 contabil', 'Suport standard prin e-mail'],
+  },
+  BUSINESS: {
+    desc: 'Pentru echipe în creștere, cu mai multe cheltuieli, mașini și utilaje.',
+    features: ['Până la 3 administratori și contabili', 'Onboarding și suport prioritar'],
+  },
+  SCALE: {
+    desc: 'Pentru companii care au nevoie de control la scară mai mare.',
+    features: ['Administratori și contabili nelimitați', 'Onboarding personalizat și suport prioritar'],
+  },
+};
+
 const STATUS_META: Record<SubscriptionStatus, { label: string; variant: 'success' | 'warning' | 'danger' | 'gray' }> = {
   active: { label: 'Activ', variant: 'success' },
   trialing: { label: 'Perioadă de probă', variant: 'warning' },
@@ -197,7 +213,7 @@ export default function BillingPage() {
                     }
                   >
                     {it === 'monthly' ? 'Lunar' : 'Anual'}
-                    {it === 'annual' && <span className="ml-1 text-xs opacity-80">(reducere)</span>}
+                    {it === 'annual' && <span className="ml-1 text-xs opacity-80">(2 luni gratuite)</span>}
                   </button>
                 ))}
               </div>
@@ -207,6 +223,7 @@ export default function BillingPage() {
               {(plans ?? []).map((plan) => {
                 const isCurrent = status?.planTier === plan.tier;
                 const price = plan.price ? plan.price[interval] : null;
+                const details = PLAN_DETAILS[plan.tier];
                 return (
                   <div
                     key={plan.tier}
@@ -221,11 +238,17 @@ export default function BillingPage() {
                       </span>
                       {isCurrent && <Badge variant="info">Plan curent</Badge>}
                     </div>
+                    {details && <p className="mt-1 text-sm text-gray-500">{details.desc}</p>}
                     <div className="mt-3">
                       {price != null ? (
                         <>
                           <span className="text-3xl font-black text-slate-950 tabular-nums">{price}</span>
-                          <span className="text-gray-500 text-sm"> RON / lună{interval === 'annual' ? ', facturat anual' : ''}</span>
+                          <span className="text-gray-500 text-sm"> lei / lună</span>
+                          <p className="mt-1 text-xs text-gray-400">
+                            {interval === 'annual'
+                              ? `Facturat anual (${(price * 12).toLocaleString('ro-RO')} lei / an)`
+                              : 'Facturat lunar, fără angajament anual'}
+                          </p>
                         </>
                       ) : (
                         <span className="text-gray-500 text-sm">Preț la cerere</span>
@@ -233,17 +256,23 @@ export default function BillingPage() {
                     </div>
                     <ul className="mt-4 space-y-2 text-sm text-gray-600 flex-1">
                       <li className="flex items-center gap-2">
-                        <Check size={15} className="text-blue-600" />
-                        {plan.limits.maxUnits ?? '∞'} mașini și utilaje
+                        <Check size={15} className="shrink-0 text-blue-600" />
+                        {plan.limits.maxUnits != null
+                          ? `Până la ${plan.limits.maxUnits} mașini și utilaje`
+                          : 'Mașini și utilaje nelimitate'}
                       </li>
                       <li className="flex items-center gap-2">
-                        <Check size={15} className="text-blue-600" />
-                        {plan.limits.maxUsers ?? '∞'} utilizatori
+                        <Check size={15} className="shrink-0 text-blue-600" />
+                        {plan.limits.maxUsers != null
+                          ? `Până la ${plan.limits.maxUsers} angajați`
+                          : 'Angajați nelimitați'}
                       </li>
-                      <li className="flex items-center gap-2">
-                        <Check size={15} className="text-blue-600" />
-                        Rapoarte, foi de parcurs, flotă
-                      </li>
+                      {details?.features.map((f) => (
+                        <li key={f} className="flex items-center gap-2">
+                          <Check size={15} className="shrink-0 text-blue-600" />
+                          {f}
+                        </li>
+                      ))}
                     </ul>
                     <Button
                       className="mt-5 w-full justify-center"
@@ -260,6 +289,11 @@ export default function BillingPage() {
                 );
               })}
             </div>
+            <p className="text-sm text-gray-500">
+              Inclus în fiecare abonament: aplicații mobile și platformă web, bonuri, cheltuieli și deconturi,
+              delegații și bugete, flotă, utilaje, documente și notificări, dashboard, rapoarte PDF și export
+              CSV, roluri, permisiuni și integrare AI.
+            </p>
             <p className="text-xs text-gray-400">
               Plata este procesată securizat de Stripe. Poți schimba sau anula planul oricând din „Gestionează plata".
             </p>

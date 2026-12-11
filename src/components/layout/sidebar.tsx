@@ -146,6 +146,7 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
               href={item.href}
               prefetch={false}
               onClick={onNavigate}
+              data-tour={`nav-${itemPathname.slice(1)}`}
               className={clsx(
                 'group flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all duration-200',
                 isActive

@@ -101,7 +101,7 @@ export function Notifications() {
   }, [open]);
 
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative" ref={ref} data-tour="notifications">
       <button
         onClick={() => setOpen((v) => !v)}
         className={clsx(

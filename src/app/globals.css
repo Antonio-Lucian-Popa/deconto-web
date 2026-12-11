@@ -261,3 +261,19 @@ main .hover\:bg-white\/\[0\.12\]:hover {
 .app-card [class~="bg-emerald-600"] {
   color: #fff !important;
 }
+
+/* Onboarding tour */
+@keyframes tour-pulse {
+  0% { opacity: 0.9; transform: scale(1); }
+  70% { opacity: 0; transform: scale(1.12); }
+  100% { opacity: 0; transform: scale(1.12); }
+}
+@keyframes tour-card-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.tour-pulse { animation: tour-pulse 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.tour-card { animation: tour-card-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .tour-pulse, .tour-card { animation: none; }
+}
