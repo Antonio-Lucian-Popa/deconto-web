@@ -184,7 +184,8 @@ export default function RapoartePage() {
       return apiFetch<{
         monthly: 'generated' | 'exists' | 'no-data' | 'skipped';
         foiParcurs: { generated: number; skippedExisting: number; carsWithoutTrips: number };
-        ordine: { generated: number; skippedExisting: number };
+        // Absent from API versions older than ordine in generate-month.
+        ordine?: { generated: number; skippedExisting: number };
         bonConsum: { generated: number; skippedExisting: number };
       }>('/api/reports/generate-month', {
         method: 'POST',
@@ -195,15 +196,14 @@ export default function RapoartePage() {
       const parts: string[] = [];
       if (res.monthly === 'generated') parts.push('1 raport lunar');
       if (res.foiParcurs.generated > 0) parts.push(`${res.foiParcurs.generated} foi de parcurs`);
-      if (res.ordine.generated > 0)
-        parts.push(
-          res.ordine.generated === 1 ? '1 ordin de deplasare' : `${res.ordine.generated} ordine de deplasare`
-        );
+      const ordineGenerated = res.ordine?.generated ?? 0;
+      if (ordineGenerated > 0)
+        parts.push(ordineGenerated === 1 ? '1 ordin de deplasare' : `${ordineGenerated} ordine de deplasare`);
       if (res.bonConsum.generated > 0) parts.push(`${res.bonConsum.generated} bonuri consum`);
       const total =
         (res.monthly === 'generated' ? 1 : 0) +
         res.foiParcurs.generated +
-        res.ordine.generated +
+        ordineGenerated +
         res.bonConsum.generated;
       if (total === 0) {
         toast.info('Nimic nou de generat pentru luna selectată (deja există sau nu sunt date).');
