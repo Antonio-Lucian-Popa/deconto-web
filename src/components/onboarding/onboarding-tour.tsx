@@ -1,123 +1,96 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Sparkles, X } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAuth } from '@/hooks/use-auth';
-import type { UserRole } from '@/lib/api-types';
+import { APP_TOUR, pageTourFor, type Tour, type TourStep } from './tours';
 
 /**
- * Guided tour shown the first time someone opens the web app: it highlights
- * the main parts of the interface one at a time and explains what each does.
- * Steps point at elements marked with `data-tour="..."`; a step whose element
- * isn't on screen (a menu entry the role can't see, the sidebar on a phone)
- * is shown as a centred card instead. Seen once per user per browser; it can
- * be replayed from the account menu ("Tutorial aplicație").
+ * Guided tours. The first time someone opens the web app they get the general
+ * tour (APP_TOUR); after it, and on the first visit of every page, they get
+ * that page's guide (PAGE_TOURS). Steps point at elements marked with
+ * `data-tour="..."`; steps whose element isn't rendered (a button the role
+ * can't use, an empty list) are left out, and a step whose element isn't
+ * visible (the sidebar on a phone) is shown as a centred card. Each tour is
+ * shown once per user per browser; the account menu replays the general tour
+ * and the "?" button in the header replays the page's guide.
  */
 
-interface TourStep {
-  /** `data-tour` value of the element to highlight; none for a centred card. */
-  target?: string;
-  title: string;
-  body: string;
-  roles?: UserRole[];
-  /** Leave the step out when its element isn't rendered (e.g. one company only). */
-  onlyIfPresent?: boolean;
+const START_EVENT = 'deconto:start-tour';
+
+type StartKind = 'app' | 'page';
+
+function storageKey(userId: string, tourId: string) {
+  return `deconto:tour-done:${userId}:${tourId}`;
 }
 
-const STEPS: TourStep[] = [
-  {
-    title: 'Bun venit în Deconto! 👋',
-    body:
-      'Îți arătăm în câțiva pași cum funcționează platforma. Angajații înregistrează deplasările și bonurile din aplicația mobilă, iar aici tu le verifici, le aprobi și generezi documentele pentru contabilitate.',
-  },
-  {
-    target: 'company-switcher',
-    title: 'Compania activă',
-    body: 'Dacă lucrezi pentru mai multe firme, de aici schimbi compania. Tot ce vezi în aplicație ține de compania selectată.',
-    onlyIfPresent: true,
-  },
-  {
-    target: 'nav-dashboard',
-    title: 'Dashboard',
-    body: 'Imaginea de ansamblu: cheltuielile lunii, deconturile care așteaptă aprobare și evoluția costurilor.',
-  },
-  {
-    target: 'nav-deconturi',
-    title: 'Deconturi',
-    body: 'Fiecare deplasare a unui angajat, cu traseul, kilometrii și cheltuielile ei. Le deschizi, le aprobi sau le respingi și generezi ordinul de deplasare. Bulina albastră arată câte așteaptă aprobarea ta.',
-  },
-  {
-    target: 'nav-cheltuieli',
-    title: 'Cheltuieli',
-    body: 'Toate bonurile și facturile încărcate: combustibil, cazare, masă, diurnă. Le poți filtra, corecta și exporta.',
-  },
-  {
-    target: 'nav-rapoarte',
-    title: 'Rapoarte',
-    body: 'Documentele generate: ordine de deplasare, foi de parcurs, rapoarte lunare și bonuri de consum. Cu „Generează luna” creezi dintr-un clic toate actele unei luni și le descarci ca ZIP.',
-  },
-  {
-    target: 'nav-flota',
-    title: 'Flotă',
-    body: 'Mașinile companiei: consum normat, kilometraj și documente cu dată de expirare (ITP, RCA, rovinietă), pentru care primești notificări.',
-    roles: ['ADMIN', 'MANAGER', 'ACCOUNTANT'],
-  },
-  {
-    target: 'nav-utilaje',
-    title: 'Utilaje',
-    body: 'Utilajele de lucru și bonurile de consum de combustibil împărțite pe ore lucrate.',
-    roles: ['ADMIN', 'MANAGER', 'ACCOUNTANT'],
-  },
-  {
-    target: 'nav-echipa',
-    title: 'Echipă',
-    body: 'Inviți angajații, managerii și contabilul și le stabilești rolul. Angajații primesc acces în aplicația mobilă.',
-    roles: ['ADMIN', 'MANAGER'],
-  },
-  {
-    target: 'nav-billing',
-    title: 'Abonament',
-    body: 'Planul companiei, câte mașini și câți utilizatori folosești și plata abonamentului.',
-    roles: ['ADMIN'],
-  },
-  {
-    target: 'nav-setari',
-    title: 'Setări',
-    body: 'Datele companiei și ale contului tău, care apar și pe documentele generate.',
-  },
-  {
-    target: 'notifications',
-    title: 'Notificări',
-    body: 'Aici afli când un angajat trimite un decont sau când expiră un document al flotei.',
-  },
-  {
-    target: 'user-menu',
-    title: 'Contul tău',
-    body: 'Din acest meniu îți gestionezi contul și poți relua oricând tutorialul, din „Tutorial aplicație”.',
-  },
-  {
-    title: 'Totul e pregătit! 🚀',
-    body: 'Primul pas recomandat: adaugă mașinile în Flotă și invită-ți echipa din Echipă. Apoi deconturile încep să apară aici pe măsură ce angajații le trimit.',
-  },
-];
-
-const START_EVENT = 'deconto:start-onboarding-tour';
-
-function storageKey(userId: string) {
-  return `deconto:onboarding-tour-done:${userId}`;
+function isDone(userId: string, tourId: string): boolean {
+  try {
+    if (localStorage.getItem(storageKey(userId, tourId)) === '1') return true;
+    // Key used before page guides existed.
+    return tourId === 'app' && localStorage.getItem(`deconto:onboarding-tour-done:${userId}`) === '1';
+  } catch {
+    return true; // Storage blocked: don't nag on every visit.
+  }
 }
 
-/** Opens the tour again, e.g. from the account menu. */
+function markDone(userId: string, tourId: string) {
+  try {
+    localStorage.setItem(storageKey(userId, tourId), '1');
+  } catch {
+    // Ignore: worst case the tour shows again next time.
+  }
+}
+
+/** Opens the general tour again, e.g. from the account menu. */
 export function startOnboardingTour() {
-  window.dispatchEvent(new Event(START_EVENT));
+  window.dispatchEvent(new CustomEvent<StartKind>(START_EVENT, { detail: 'app' }));
 }
+
+/** Opens the current page's guide again, e.g. from the header. */
+export function startPageTour() {
+  window.dispatchEvent(new CustomEvent<StartKind>(START_EVENT, { detail: 'page' }));
+}
+
+export { pageTourFor };
 
 function findTarget(target: string | undefined): HTMLElement | null {
   if (!target) return null;
   // The sidebar is rendered twice (desktop and mobile drawer): take the visible one.
   const all = Array.from(document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`));
   return all.find((el) => el.getClientRects().length > 0) ?? null;
+}
+
+function isRendered(target: string) {
+  return document.querySelector(`[data-tour="${target}"]`) != null;
+}
+
+/** Resolves once the page has loaded its data (no skeletons left), or after a timeout. */
+function whenPageReady(tour: Tour, signal: { cancelled: boolean }): Promise<void> {
+  const started = Date.now();
+  return new Promise((resolve) => {
+    function check() {
+      if (signal.cancelled) return;
+      const elapsed = Date.now() - started;
+      const loading = document.querySelector('main .animate-pulse') != null;
+      const anyTarget = tour.steps.some((s) => s.target && isRendered(s.target));
+      if ((elapsed >= 600 && !loading && anyTarget) || elapsed >= 5000) resolve();
+      else window.setTimeout(check, 200);
+    }
+    check();
+  });
+}
+
+/** The part of an element's box inside the viewport, so the highlight stays on screen. */
+function visiblePart(r: DOMRect): DOMRect {
+  const margin = PAD + 2;
+  const left = Math.max(r.left, margin);
+  const top = Math.max(r.top, margin);
+  const right = Math.min(r.right, window.innerWidth - margin);
+  const bottom = Math.min(r.bottom, window.innerHeight - margin);
+  return new DOMRect(left, top, Math.max(0, right - left), Math.max(0, bottom - top));
 }
 
 const CARD_WIDTH = 340;
@@ -151,69 +124,103 @@ function placeCard(rect: DOMRect | null, cardHeight: number) {
       width,
     };
   }
+  if (rect.top - PAD - GAP - cardHeight >= 16) {
+    return {
+      placement: 'top' as Placement,
+      left: clampX(rect.right - width),
+      top: rect.top - PAD - GAP - cardHeight,
+      width,
+    };
+  }
+  // A large element (a whole table): put the card inside its visible part.
   return {
-    placement: 'top' as Placement,
-    left: clampX(rect.right - width),
-    top: clampY(rect.top - PAD - GAP - cardHeight),
+    placement: 'bottom' as Placement,
+    left: clampX(rect.right - width - 16),
+    top: clampY(Math.max(rect.top, 0) + 16),
     width,
   };
 }
 
+interface ActiveTour {
+  id: string;
+  steps: TourStep[];
+}
+
 export function OnboardingTour() {
   const { user } = useAuth();
-  const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  const [active, setActive] = useState<ActiveTour | null>(null);
   const [index, setIndex] = useState(0);
+  // Bumped when a tour ends, so the next one due (e.g. the page guide after
+  // the general tour) gets scheduled.
+  const [finishedCount, setFinishedCount] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [cardHeight, setCardHeight] = useState(240);
   const [cardEl, setCardEl] = useState<HTMLDivElement | null>(null);
+  const pathnameRef = useRef(pathname);
+  pathnameRef.current = pathname;
 
-  const steps = useMemo(() => {
-    if (!open || !user) return [];
-    return STEPS.filter(
-      (s) =>
-        (!s.roles || s.roles.includes(user.role)) &&
-        (!s.onlyIfPresent || document.querySelector(`[data-tour="${s.target}"]`))
-    );
-  }, [open, user]);
-  const step = steps[index];
+  const step = active?.steps[index];
 
-  // First visit: start once the page has rendered.
+  const start = useCallback(
+    (tour: Tour) => {
+      if (!user) return;
+      const steps = tour.steps.filter(
+        (s) => (!s.roles || s.roles.includes(user.role)) && (!s.target || isRendered(s.target))
+      );
+      if (steps.length === 0) {
+        markDone(user.id, tour.id);
+        return;
+      }
+      setIndex(0);
+      setActive({ id: tour.id, steps });
+    },
+    [user]
+  );
+
+  // Starts whichever tour is due: the general one first, then the page's guide.
   useEffect(() => {
-    if (!user) return;
-    let done = false;
-    try {
-      done = localStorage.getItem(storageKey(user.id)) === '1';
-    } catch {
-      done = true; // Storage blocked: don't nag on every visit.
+    if (!user || active) return;
+    const signal = { cancelled: false };
+    let timer: number | undefined;
+    if (!isDone(user.id, APP_TOUR.id)) {
+      timer = window.setTimeout(() => start(APP_TOUR), 700);
+    } else {
+      const tour = pageTourFor(pathname);
+      if (tour && !isDone(user.id, tour.id)) {
+        void whenPageReady(tour, signal).then(() => {
+          if (!signal.cancelled) start(tour);
+        });
+      }
     }
-    if (done) return;
-    const t = window.setTimeout(() => {
-      setIndex(0);
-      setOpen(true);
-    }, 700);
-    return () => window.clearTimeout(t);
-  }, [user]);
+    return () => {
+      signal.cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [user, pathname, active, finishedCount, start]);
+
+  // Leaving the page closes its guide without marking it as seen.
+  useEffect(() => {
+    setActive((current) => (current && current.id !== APP_TOUR.id ? null : current));
+  }, [pathname]);
 
   useEffect(() => {
-    function onStart() {
-      setIndex(0);
-      setOpen(true);
+    function onStart(e: Event) {
+      const kind = (e as CustomEvent<StartKind>).detail;
+      const tour = kind === 'app' ? APP_TOUR : pageTourFor(pathnameRef.current);
+      if (tour) start(tour);
     }
     window.addEventListener(START_EVENT, onStart);
     return () => window.removeEventListener(START_EVENT, onStart);
-  }, []);
+  }, [start]);
 
   const finish = useCallback(() => {
-    setOpen(false);
-    if (user) {
-      try {
-        localStorage.setItem(storageKey(user.id), '1');
-      } catch {
-        // Ignore: worst case the tour shows again next time.
-      }
-    }
-  }, [user]);
+    if (user && active) markDone(user.id, active.id);
+    setActive(null);
+    setFinishedCount((n) => n + 1);
+  }, [user, active]);
 
+  const steps = active?.steps ?? [];
   const next = useCallback(() => {
     if (index >= steps.length - 1) finish();
     else setIndex((i) => i + 1);
@@ -222,30 +229,39 @@ export function OnboardingTour() {
 
   // Follow the highlighted element (scrolling, resizing, layout changes).
   useLayoutEffect(() => {
-    if (!open || !step) return;
+    if (!active || !step) return;
     const el = findTarget(step.target);
-    el?.scrollIntoView({ block: 'nearest' });
+    if (el) {
+      // A tall element (a long table) is shown from its top; others just enough to be seen.
+      const tall = el.getBoundingClientRect().height > window.innerHeight * 0.6;
+      el.scrollIntoView({ block: tall ? 'start' : 'nearest', behavior: 'smooth' });
+    }
     function measure() {
       const target = findTarget(step!.target);
-      setRect(target ? target.getBoundingClientRect() : null);
+      const next = target ? visiblePart(target.getBoundingClientRect()) : null;
+      setRect((prev) =>
+        prev && next && prev.left === next.left && prev.top === next.top && prev.width === next.width && prev.height === next.height
+          ? prev
+          : next
+      );
     }
     measure();
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', measure, true);
-    const id = window.setInterval(measure, 400);
+    const id = window.setInterval(measure, 250);
     return () => {
       window.removeEventListener('resize', measure);
       window.removeEventListener('scroll', measure, true);
       window.clearInterval(id);
     };
-  }, [open, step]);
+  }, [active, step]);
 
   useLayoutEffect(() => {
     if (cardEl) setCardHeight(cardEl.offsetHeight);
   }, [cardEl, index, rect]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!active) return;
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') finish();
       else if (e.key === 'ArrowRight' || e.key === 'Enter') next();
@@ -253,16 +269,16 @@ export function OnboardingTour() {
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [open, next, back, finish]);
+  }, [active, next, back, finish]);
 
-  if (!open || !step) return null;
+  if (!active || !step) return null;
 
   const pos = placeCard(rect, cardHeight);
   const isFirst = index === 0;
   const isLast = index === steps.length - 1;
 
   return (
-    <div className="fixed inset-0 z-[100]" role="dialog" aria-modal="true" aria-label="Tutorial aplicație">
+    <div className="fixed inset-0 z-[100]" role="dialog" aria-modal="true" aria-label="Ghid">
       {/* Dimmed backdrop with a hole around the highlighted element. */}
       {rect ? (
         <div
@@ -350,7 +366,7 @@ export function OnboardingTour() {
               autoFocus
               className="inline-flex items-center gap-1 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-600/30 hover:bg-blue-700"
             >
-              {isFirst ? 'Începe turul' : isLast ? 'Am înțeles' : 'Următorul'}
+              {isFirst && active.id === APP_TOUR.id ? 'Începe turul' : isLast ? 'Am înțeles' : 'Următorul'}
               {!isLast && <ArrowRight size={15} />}
             </button>
           </div>

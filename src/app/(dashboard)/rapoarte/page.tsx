@@ -282,7 +282,7 @@ export default function RapoartePage() {
       <Header title={t('title')} />
       <div className="app-content space-y-6">
         {/* Action bar */}
-        <div className="flex items-center justify-end gap-3 flex-wrap">
+        <div data-tour="reports-actions" className="flex items-center justify-end gap-3 flex-wrap">
           <button
             type="button"
             onClick={() => setShowHelp(true)}
@@ -301,13 +301,13 @@ export default function RapoartePage() {
           <Button variant="secondary" onClick={() => setShowNew(true)}>
             <Plus size={16} /> {t('newMonthly')}
           </Button>
-          <Button onClick={() => setShowGenMonth(true)}>
+          <Button data-tour="reports-generate-month" onClick={() => setShowGenMonth(true)}>
             <CalendarRange size={16} /> Generează luna
           </Button>
         </div>
 
         {/* Filters — help the accountant pull everything from a given month/type */}
-        <div className="app-filter-bar">
+        <div data-tour="reports-filters" className="app-filter-bar">
           <div className="w-full sm:w-48">
             <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400">
               Luna
@@ -359,7 +359,7 @@ export default function RapoartePage() {
             <span className="text-sm text-slate-500">
               <strong className="text-slate-900">{reportPage?.total ?? 0}</strong> documente
             </span>
-            <Button
+            <Button data-tour="reports-zip"
               variant="secondary"
               size="sm"
               onClick={handleDownloadZip}
@@ -738,7 +738,7 @@ export default function RapoartePage() {
         )}
 
         {/* Reports table */}
-        <div className="app-panel overflow-hidden">
+        <div data-tour="reports-table" className="app-panel overflow-hidden">
           <div className="overflow-x-auto">
             <table className="app-table">
               <thead>

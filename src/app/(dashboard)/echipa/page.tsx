@@ -180,7 +180,7 @@ export default function EchipaPage() {
             )}
           </div>
           {isAdmin && (
-            <Button onClick={() => setShowInvite(true)} className="w-full sm:w-auto justify-center">
+            <Button data-tour="team-invite" onClick={() => setShowInvite(true)} className="w-full sm:w-auto justify-center">
               <Plus size={16} /> {t('inviteUser')}
             </Button>
           )}
@@ -188,7 +188,7 @@ export default function EchipaPage() {
 
         {/* Users table */}
         <div className="hidden md:block app-panel overflow-hidden">
-          <div className="overflow-x-auto">
+          <div data-tour="team-table" className="overflow-x-auto">
             <table className="app-table">
               <thead>
                 <tr>

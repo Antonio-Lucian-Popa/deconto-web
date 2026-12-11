@@ -431,7 +431,7 @@ export default function TripDetailPage({
         )}
 
         {/* Actions */}
-        <div className="flex flex-wrap items-center gap-3">
+        <div data-tour="trip-actions" className="flex flex-wrap items-center gap-3">
           {/* Workflow: close → submit → approve/reject */}
           {trip.status === 'ACTIVE' && user?.role !== 'ACCOUNTANT' && (
             <Button onClick={openClose}>
@@ -533,7 +533,7 @@ export default function TripDetailPage({
         )}
 
         {/* Info cards */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div data-tour="trip-info" className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
           {[
             { label: 'Nr. document', value: trip.tripNumber ?? '—' },
             { label: 'Angajat', value: tripUser ? userDisplayName(tripUser) : '—' },
@@ -600,7 +600,7 @@ export default function TripDetailPage({
         </div>
 
         {/* Totals by category */}
-        <div className="app-panel p-5">
+        <div data-tour="trip-totals" className="app-panel p-5">
           <h3 className="text-slate-950 font-semibold mb-4">Totaluri pe categorii</h3>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
             {Object.entries(CATEGORY_LABELS).map(([cat, label]) => {
@@ -624,7 +624,7 @@ export default function TripDetailPage({
         </div>
 
         {/* Expenses table with receipt thumbnails */}
-        <div className="app-panel overflow-hidden">
+        <div data-tour="trip-expenses" className="app-panel overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
             <h3 className="text-slate-950 font-semibold">
               Cheltuieli ({trip.expenses.length})

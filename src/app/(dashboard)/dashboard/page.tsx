@@ -276,7 +276,7 @@ export default function DashboardPage() {
       <Header title={t('title')} />
       <div className="app-content space-y-6">
         {/* KPI cards */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div data-tour="dash-kpis" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
             label={recentTripsLabel}
             value={pendingCount}
@@ -347,7 +347,7 @@ export default function DashboardPage() {
         )}
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.7fr_0.75fr]">
-          <div className="app-panel p-5">
+          <div data-tour="dash-costs" className="app-panel p-5">
             <div className="mb-5 flex items-center justify-between gap-3">
               <div>
                 <h2 className="font-semibold text-slate-950">Evoluție costuri</h2>
@@ -478,7 +478,7 @@ export default function DashboardPage() {
             )}
           </div>
 
-          <div className="app-panel p-5 flex flex-col">
+          <div data-tour="dash-expiring" className="app-panel p-5 flex flex-col">
             <div className="flex items-center gap-2 mb-4">
               <Car size={16} className="text-slate-400" />
               <h2 className="font-semibold text-slate-950">{t('expiring')}</h2>
@@ -583,7 +583,7 @@ export default function DashboardPage() {
           </div>
 
         {/* Recent trips for review/accounting */}
-        <div className="app-panel overflow-hidden">
+        <div data-tour="dash-recent" className="app-panel overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
             <h2 className="font-semibold text-slate-950">
               {user?.role === 'ACCOUNTANT' ? 'Deconturi aprobate recente' : t('recentTrips')}

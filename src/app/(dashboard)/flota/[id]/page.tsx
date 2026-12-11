@@ -303,7 +303,7 @@ export default function CarDetailPage({ params }: { params: Promise<{ id: string
             </button>
           )}
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div data-tour="car-info" className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
             { label: 'Marcă / Model', value: `${car.make} ${car.model}` },
             { label: 'An fabricație', value: car.year ?? '—' },
@@ -328,7 +328,7 @@ export default function CarDetailPage({ params }: { params: Promise<{ id: string
         </div>
 
         {/* GPS */}
-        <div className="app-panel p-5">
+        <div data-tour="car-gps" className="app-panel p-5">
           <div className="flex items-start justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 mb-1">
@@ -365,7 +365,7 @@ export default function CarDetailPage({ params }: { params: Promise<{ id: string
         </div>
 
         {/* Tabs */}
-        <div className="border-b border-slate-200 flex gap-1 overflow-x-auto">
+        <div data-tour="car-tabs" className="border-b border-slate-200 flex gap-1 overflow-x-auto">
           {tabs.map((tab) => (
             <button
               key={tab.key}
